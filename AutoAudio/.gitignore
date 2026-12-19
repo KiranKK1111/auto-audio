@@ -1,0 +1,5 @@
+build*/
+UI/node_modules/
+installer/obj/
+.DS_Store
+*.user

@@ -1,0 +1,448 @@
+/* Auto Mixer / Auto Master: page layout. Tokens and the shared controls come from the design
+   system (system/tokens.css, system/controls.css); this file only arranges them.
+   The page is three rows: header, stage, deck. The stage takes what is left and is never smaller
+   than what it holds, so nothing can slide under its neighbour. Down to the plugin's smallest window
+   (640 by 520) all of it is on one screen (see the responsive rules at the end); a window smaller
+   than that scrolls instead. Nothing changes size or place while audio plays. */
+@import "./system/tokens.css";
+@import "./system/controls.css";
+
+.app{display:flex;flex-direction:column}
+.preview-banner{flex:none;display:flex;justify-content:space-between;align-items:center;height:32px;padding:0 var(--s-4);border-bottom:1px solid var(--line);background:var(--well);font-size:var(--fs-1);color:var(--text-3)}
+.demo-dot{display:inline-block;width:5px;height:5px;margin-right:8px;border-radius:50%;background:var(--warn)}
+.product-switch{display:flex;gap:2px;padding:2px;border-radius:var(--r-2);background:var(--surface)}
+.product-switch button{padding:4px 10px;border-radius:var(--r-1);font-size:var(--fs-1);color:var(--text-3)}
+.product-switch .active{color:var(--text);background:var(--raised)}
+main{flex:1;min-height:0;display:grid;grid-template-rows:auto minmax(min-content,1fr) auto;gap:var(--s-3);padding:var(--s-3) var(--s-4) var(--s-4);overflow:auto}
+
+/* ==================================================================== cards */
+.card{min-width:0;border:1px solid var(--line);border-radius:var(--r-3);background:linear-gradient(180deg,var(--elevated),var(--surface) 140px);box-shadow:var(--shadow-1)}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:var(--s-3);min-height:34px;padding:var(--s-3) var(--s-4) var(--s-1)}
+.card-head b,.section-label{font-size:var(--fs-1);font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text-2);white-space:nowrap}
+/* Legend entries keep their place while their curve is not there yet (dimmed), so the head never reflows. */
+.legend{display:flex;gap:12px;min-width:0;overflow:hidden;font-size:var(--fs-1);color:var(--text-3);white-space:nowrap}
+.legend span{display:flex;flex:none;align-items:center;gap:5px}
+.legend .lg{transition:opacity var(--t-med)}
+.legend .lg.off{opacity:.3}
+.legend .signal{min-width:78px;margin-left:4px;padding-left:12px;border-left:1px solid var(--line)}
+.legend .signal.on{color:var(--text-2)}
+.sw{display:inline-block;width:10px;height:2px;border-radius:1px}
+.sw.in{background:var(--accent);opacity:.75}
+.sw.out{background:var(--text);opacity:.65}
+.sw.eq{height:3px;background:var(--text);box-shadow:0 0 0 1.5px rgba(var(--accent-2-rgb),.45)}
+.sw.ref{background:#8fb8f0}
+
+/* ==================================================================== header */
+/* Three zones: the middle one is centred on the window whatever stands left and right of it. */
+.hdr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:var(--s-4);min-height:40px}
+.hdr-left{display:flex;align-items:center;gap:var(--s-3);min-width:0}
+.hdr-center,.hdr-right{display:flex;align-items:center;gap:var(--s-2)}
+.hdr-right{justify-content:flex-end}
+.hdr-title{display:flex;align-items:center;gap:var(--s-3)}
+.hdr-text{min-width:0}
+h1{font-family:var(--font-display);font-size:var(--fs-6);font-weight:600;line-height:1.1;letter-spacing:-.015em;white-space:nowrap}
+.subtitle{margin-top:3px;font-size:var(--fs-2);color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bypass-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:144px;height:var(--control-h);padding:0 10px;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--surface);font-size:var(--fs-2);line-height:1;color:var(--text-2)}
+.bypass-toggle em{padding-left:8px;border-left:1px solid var(--line-2);font-size:var(--fs-1);color:var(--text-3)}
+.bypass-toggle.on{color:var(--ok);border-color:rgba(var(--ok-rgb),.32)}
+.bypass-toggle.off{color:var(--warn);border-color:rgba(var(--warn-rgb),.45);background:rgba(var(--warn-rgb),.09)}
+.bypass-toggle:hover{background:var(--raised)}
+
+/* ==================================================================== vocal / instrument */
+/* The two tabs are the first thing in the header: they say which tool the page is. */
+.segmented.kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:3px}
+.segmented.kinds button{width:168px;height:28px;padding:0 12px;border:1px solid transparent;font-size:var(--fs-3);font-weight:550;gap:7px}
+.segmented.kinds button svg{opacity:.7}
+.segmented.kinds button.active{color:var(--text);background:rgba(var(--accent-rgb),.13);border-color:rgba(var(--accent-rgb),.5);box-shadow:none}
+.segmented.kinds button.active svg{opacity:1;color:var(--accent)}
+/* What the instance stands on: one track, a group, the whole song. Three icons beside the tabs; the name is in the tip and in the card. */
+.segmented.stands{padding:3px;gap:2px}
+.segmented.stands button{width:30px;height:28px;padding:0}
+.segmented.stands button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.segmented.stands button.active{color:var(--accent);background:rgba(var(--accent-rgb),.13)}
+.scope-name{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border:1px solid rgba(var(--accent-rgb),.5);border-radius:8px;background:rgba(var(--accent-rgb),.13);font-size:var(--fs-3);font-weight:550;white-space:nowrap;color:var(--text)}
+.scope-name svg{color:var(--accent)}
+.chooser-scope{display:flex;align-items:center;gap:var(--s-3);font-size:var(--fs-2);color:var(--text-2)}
+.chooser-scope .segmented.sub{flex-wrap:nowrap}
+/* Landing page of a new instance: one question and its two answers, as the two equal halves of
+   one frame. Each half is a single target: what it is, what it is for, the button that starts it. */
+.chooser{grid-row:2 / span 2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-5);min-height:0;padding:var(--s-3) 0}
+.chooser h2{font-family:var(--font-display);font-size:var(--fs-7);font-weight:600;line-height:1.15;letter-spacing:-.02em;text-wrap:balance;text-align:center}
+.choice{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,760px);overflow:hidden;border:1px solid var(--line-2);border-radius:var(--r-4);background:linear-gradient(180deg,var(--elevated),var(--surface));box-shadow:var(--shadow-2)}
+/* The line between the halves is drawn on the frame, so both halves are exactly as wide. */
+.choice::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;margin-left:-.5px;background:var(--line-2);pointer-events:none}
+.kind{display:flex;flex-direction:column;align-items:stretch;gap:var(--s-2);min-width:0;padding:var(--s-6) var(--s-5) var(--s-5);color:var(--text);text-align:left;line-height:1.3;transition:background var(--t-med)}
+.kind:hover,.kind:focus-visible{background:rgba(var(--accent-rgb),.06);outline:none}
+.kind:active{background:rgba(var(--accent-rgb),.11)}
+.kind-name{font-family:var(--font-display);font-size:var(--fs-7);font-weight:600;letter-spacing:-.02em}
+.kind-for{min-height:2.6em;font-size:var(--fs-3);color:var(--text-2)}
+.kind-go{display:flex;align-items:center;gap:10px;height:42px;margin-top:var(--s-4);padding:0 14px;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--well);font-size:var(--fs-3);font-weight:600;color:var(--text);white-space:nowrap;transition:background var(--t-med),color var(--t-med),border-color var(--t-med)}
+.kind-go>span{flex:1}
+.kind-go kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;border:1px solid currentColor;border-radius:var(--r-1);font-size:var(--fs-1);font-weight:600;opacity:.6}
+.kind:hover .kind-go,.kind:focus-visible .kind-go{background:var(--accent);border-color:rgba(255,255,255,.2);color:var(--ink)}
+.kind:focus-visible .kind-go{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
+.chooser-note{font-size:var(--fs-2);color:var(--text-2);text-align:center}
+
+/* ==================================================================== stage */
+/* Left: the graph over the meter strip, both as wide as each other. Right: the automatic card,
+   as tall as the two together. */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(256px,27vw,324px);grid-template-rows:minmax(clamp(150px,24vh,280px),1fr) auto;grid-template-areas:"graph side" "meters side";gap:var(--s-3)}
+.graph-card{grid-area:graph;display:flex;flex-direction:column;min-height:0;padding-bottom:var(--s-2)}
+.graph-card .graph{flex:1;min-height:0;margin:0 var(--s-2)}
+/* The curve takes the box it is given and can never push it: it is laid over it. */
+.graph.fill{position:relative;height:100%}
+.graph.fill>svg{position:absolute;inset:0;width:100%;height:100%}
+/* The card takes the two rows of the stage as its own (subgrid): what it does stands beside the
+   graph, its three facts beside the meter strip, and the line between them meets the strip's edge. */
+.auto-card{grid-area:side;display:grid;grid-template-rows:subgrid;padding:var(--s-4);border-color:rgba(var(--accent-rgb),.24);background:linear-gradient(180deg,rgba(var(--accent-rgb),.07),transparent 120px),linear-gradient(180deg,var(--elevated),var(--surface));transition:border-color var(--t-med)}
+.auto-card.ok{border-color:rgba(var(--ok-rgb),.28)}
+.auto-card.hold{border-color:rgba(var(--warn-rgb),.32)}
+.auto-top{display:flex;flex-direction:column;gap:var(--s-3);min-width:0;min-height:0}
+/* Title and two lines of text: the height is kept whatever the text says. */
+.auto-head b{display:block;font-family:var(--font-display);font-size:var(--fs-6);font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auto-head small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:2.7em;margin-top:3px;font-size:var(--fs-2);line-height:1.35;color:var(--text-2)}
+/* The bar keeps its place while there is nothing to show. */
+.progress-bar{position:relative;flex:none;height:3px;margin-top:calc(var(--s-1) * -1);overflow:hidden;border-radius:2px;background:var(--well);transition:opacity var(--t-med)}
+.progress-bar.idle{opacity:0}
+.progress-bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.progress-bar.indeterminate i{position:absolute;width:30%;animation:slide 1.6s ease-in-out infinite}
+@keyframes slide{0%{left:-30%}100%{left:100%}}
+.listen-mode{flex:none}
+.listen-mode .segmented.sub{width:100%;flex-wrap:nowrap;justify-content:center}
+.listen-mode .segmented.sub button{flex:1}
+.open-panel{display:flex;flex:none;align-items:center;gap:10px;width:100%;padding:7px 10px 7px 8px;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--well);color:var(--text);text-align:left}
+.open-panel:hover{border-color:rgba(var(--accent-rgb),.55);background:var(--surface)}
+.open-icon{display:flex;flex:none;align-items:center;justify-content:center;width:28px;height:28px;border-radius:var(--r-2);color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.open-text{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
+.open-text b{font-size:var(--fs-3)}
+.open-text small{font-size:var(--fs-1);color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auto-selects{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2)}
+/* What the card is about. On a track: the modules at work on this track (the whole song is one of
+   the three facts below). On the master: the loudness against its goal. This is the part of the
+   card that takes the room that is left: it grows with the card and gives way in steps when the card
+   is short, down to one line. It is never hidden. */
+.scope{display:flex;flex:1 1 0;flex-direction:column;gap:var(--s-2);min-height:13px;overflow:hidden}
+.scope-head{display:flex;flex:none;align-items:baseline;justify-content:space-between;gap:var(--s-2);font-size:var(--fs-1);line-height:1.3;color:var(--text-3);white-space:nowrap}
+.scope-head span:last-child{overflow:hidden;text-overflow:ellipsis}
+/* The module chain (Auto Mixer). Short of room: whole rows of chips, as many as fit (the page sets the
+   height to a whole number of rows, so no chip is cut through); the heading keeps the count. Chips
+   never change size: a chip that is acting right now lights its dot. */
+.chain{display:flex;flex:1 1 0;flex-wrap:wrap;align-content:flex-start;gap:5px;min-height:0;overflow:hidden}
+.chain.none{display:none}
+.chain-chip{display:inline-flex;flex:none;align-items:center;gap:6px;height:22px;padding:0 9px 0 7px;border:1px solid var(--line-2);border-radius:var(--r-pill);background:var(--well);font-size:var(--fs-1);line-height:1;color:var(--text-2);white-space:nowrap;transition:border-color .35s,color .35s}
+.chain-chip i{flex:none;width:5px;height:5px;border-radius:50%;background:var(--text-3);opacity:.5;transition:background .35s,opacity .35s}
+.chain-chip.acting{border-color:rgba(var(--accent-2-rgb),.42);color:var(--text)}
+.chain-chip.acting i{background:var(--accent-2);opacity:1}
+.chain-chip:hover{border-color:var(--line-3)}
+/* With room for a row per module the chain is a list in a well that fills the card: one module per
+   row in the order the audio passes through them, the rows sharing the height. */
+.chain.list{flex-direction:column;flex-wrap:nowrap;gap:0;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--well)}
+.chain.list .chain-chip{flex:1 1 0;gap:var(--s-2);height:auto;min-height:20px;padding:0 var(--s-3);border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;font-size:var(--fs-2);text-align:left}
+.chain.list .chain-chip:last-child{border-bottom:0}
+.chain.list .chain-chip:hover{background:var(--surface)}
+.chain-empty{margin:auto;padding:0 var(--s-3);font-size:var(--fs-2);line-height:1.4;text-align:center;color:var(--text-3)}
+/* Loudness against its goal (Auto Master): one well on one LUFS axis. The bar at its foot is the
+   short-term loudness now, the line on it the integrated loudness; above it the short-term loudness
+   of the last half minute, newest at the bar; the goal is a line through both. The scope is a size
+   container and its content gives way as the card gets shorter: the key first, then the history,
+   then the heading's goal and the numbers under the bar, until one row is left (label, bar with the
+   goal mark, the two values). */
+.scope.loud{container:scope / size;min-height:16px}
+.loud-box{display:flex;flex-direction:column;gap:6px;height:100%;min-width:0;min-height:0}
+.loudness{display:flex;flex:1 1 0;flex-direction:column;gap:3px;min-width:0;min-height:0}
+.loud-well{position:relative;display:flex;flex:1 1 0;flex-direction:column;min-height:14px;overflow:hidden;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--well)}
+.loud-tick{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.loud-hist{position:relative;flex:1 1 0;min-height:0}
+.loud-hist svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.loud-trail{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.loud-ago{position:absolute;top:4px;right:6px;font-size:var(--fs-1);line-height:1;color:var(--text-3)}
+.loud-track{position:relative;flex:none;height:12px;border-top:1px solid var(--line-2)}
+.loud-short{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,rgba(var(--accent-rgb),.55),var(--accent));transition:width .12s linear}
+/* The integrated loudness lies over the goal where the two meet (a master on its goal). The goal still
+   shows: above the bar through the history, or, where the bar stands alone, as its flag over the line
+   (the line then starts under the flag). */
+.loud-now{position:absolute;z-index:2;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--text);outline:1px solid var(--well);transition:left .2s linear}
+.loud-goal{position:absolute;z-index:1;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ok);outline:1px solid var(--well)}
+.loud-goal::before{content:"";position:absolute;top:0;left:-4px;border:5px solid transparent;border-top-color:var(--ok)}
+.loud-scale{position:relative;flex:none;height:12px;font-size:var(--fs-1);line-height:1.2;color:var(--text-3)}
+.loud-scale span{position:absolute;transform:translateX(-50%)}
+.loud-key,.loud-values{flex:none;gap:var(--s-3);font-size:var(--fs-1);line-height:1.3;color:var(--text-3);white-space:nowrap}
+.loud-key{display:flex;overflow:hidden}
+.loud-values{display:none;gap:var(--s-2);font-size:var(--fs-2);color:var(--text)}
+.loud-key>span,.loud-values>span{display:inline-flex;align-items:center;gap:5px}
+.loud-key i,.loud-values i{flex:none;width:2px;height:9px;background:var(--text)}
+.loud-key .goal i{background:var(--ok)}
+.loud-key .short i,.loud-values .short i{width:9px;height:5px;border-radius:1px;background:var(--accent)}
+@container scope (max-height:111px){.loud-key{display:none}}
+@container scope (max-height:79px){.loud-hist{display:none}.loud-now{top:5px}.loud-well{flex:0 1 26px;border-radius:3px}.loud-track{flex:1 1 auto;height:auto;border-top:0}}
+@container scope (max-height:49px){.loud-box{flex-direction:row;align-items:center;gap:var(--s-2)}.scope-head span:last-child,.loud-scale{display:none}.loud-well{flex:none;height:14px}.loud-values{display:flex}}
+/* Three facts, always three, in equal cells. */
+.auto-facts{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(max-content,1.2fr) minmax(0,1.2fr);align-content:center;min-width:0;border-top:1px solid var(--line)}
+.fact{min-width:0;padding:0 var(--s-2);border-left:1px solid var(--line)}
+.fact:first-child{padding-left:0;border-left:0}
+.fact:last-child{padding-right:0}
+.fact label{display:block;font-size:var(--fs-1);letter-spacing:.04em;text-transform:uppercase;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fact b{display:block;margin-top:4px;font-size:var(--fs-4);font-weight:550;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ==================================================================== meters */
+/* Six equal cells under the graph. Each keeps three lines (label, value, note) whether or not
+   there is a note, so the strip has one height in every state. In a narrow column it folds to
+   three by two. */
+.meters{grid-area:meters;display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.25fr);padding:var(--s-2) 0;container-type:inline-size}
+.meters>.readout{min-width:0;padding:var(--s-1) var(--s-2) var(--s-1) var(--s-3);border-right:1px solid var(--line)}
+.meters>.readout:first-child{padding-left:var(--s-4)}
+.meters>.readout:last-child{padding-right:var(--s-4);border-right:0}
+.readout label{display:block;font-size:var(--fs-1);letter-spacing:.07em;text-transform:uppercase;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.readout-value{display:flex;align-items:baseline;gap:5px;margin-top:3px;line-height:1;white-space:nowrap}
+.readout-value .num{font-family:var(--font-display);font-size:clamp(16px,2.4vh,21px);font-weight:500;letter-spacing:-.02em}
+.readout.big .readout-value .num{font-size:clamp(19px,2.9vh,25px)}
+.readout-value .unit{font-size:var(--fs-1);color:var(--text-3)}
+.readout-sub{display:block;min-height:1.3em;margin-top:3px;font-size:var(--fs-1);color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.readout.warn .readout-value .num{color:var(--warn)}
+.output-meters{display:flex;flex-direction:column;gap:4px}
+.output-meters label{margin-bottom:2px}
+.output-meters .meter-scale{margin-left:15px}
+@container (max-width:560px){.readout-value .num{font-size:16px}}
+.history-box{display:flex;flex-direction:column;gap:3px}
+.history-box small{font-size:var(--fs-1);color:var(--text-3)}
+.history-box svg{display:block;width:100%;height:40px;border-radius:var(--r-1);background:var(--well)}
+.hist-fill{fill:var(--warn);opacity:.25}
+.hist-line{fill:none;stroke:var(--warn);stroke-width:1.2}
+
+/* ==================================================================== deck */
+.deck{padding:var(--s-2) var(--s-4) var(--s-3);container-type:inline-size}
+.deck-head{display:flex;align-items:center;gap:var(--s-3);min-height:30px;margin-bottom:2px}
+.deck-head b{font-size:var(--fs-1);font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text-2);white-space:nowrap}
+.deck-head small{flex:1;min-width:0;font-size:var(--fs-2);color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deck-reset.ghost{visibility:hidden;pointer-events:none}
+/* How deep the controls go, and the three snapshots, belong to the deck they act on. */
+.deck-tools{display:flex;flex:none;align-items:center;gap:var(--s-2)}
+/* Knobs stand in equal columns across the card; when the card is narrow they fold to fewer columns. */
+.knob-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px 4px;justify-items:center;align-items:start}
+.deck .knob svg[role=slider]{max-width:100%}
+
+/* ==================================================================== workspace (advanced / expert) */
+.overlay{position:absolute;inset:0;z-index:20;display:flex;align-items:stretch;justify-content:center;padding:clamp(8px,1.4vh,16px);background:rgba(5,6,7,.72);animation:fade-in var(--t-med) var(--ease)}
+.dialog{display:flex;flex:1;flex-direction:column;gap:var(--s-3);min-width:0;min-height:0;padding-bottom:var(--s-3);border:1px solid var(--line-2);border-radius:var(--r-4);background:var(--surface);box-shadow:var(--shadow-2);animation:rise-in var(--t-med) var(--ease)}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes rise-in{from{opacity:0;transform:translateY(6px) scale(.995)}to{opacity:1;transform:none}}
+.dialog-head{display:flex;flex:none;flex-wrap:wrap;align-items:center;gap:var(--s-4);padding:var(--s-3) var(--s-4);border-bottom:1px solid var(--line)}
+.dialog-title{display:flex;flex:1;align-items:center;gap:10px;min-width:0}
+.dialog-title>div{min-width:0}
+.dialog-title b{display:block;font-family:var(--font-display);font-size:var(--fs-5);font-weight:600}
+.dialog-title small{display:block;margin-top:2px;font-size:var(--fs-2);color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dialog-actions{display:flex;align-items:center;gap:8px}
+.workspace{display:flex;flex:1;flex-direction:column;gap:var(--s-3);min-height:0;padding:0 var(--s-4)}
+/* card strip */
+.cards{display:flex;flex:none;align-items:stretch;gap:var(--s-2)}
+.cards-arrow{display:flex;flex:none;align-items:center;justify-content:center;width:34px;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--well);color:var(--text-2)}
+.cards-arrow:hover:not(:disabled){color:var(--text);border-color:var(--line-3);background:var(--surface)}
+.cards-arrow:disabled{opacity:.3}
+.cards-strip{display:flex;flex:1;justify-content:center;gap:var(--s-2);min-width:0}
+.fx-card{display:flex;flex:1 1 0;flex-direction:column;gap:6px;min-width:0;max-width:230px;padding:11px 13px 10px;border:1px solid var(--line-2);border-radius:var(--r-3);background:var(--elevated);cursor:pointer;outline:none;transition:border-color var(--t-fast),background var(--t-fast)}
+.fx-card:hover{border-color:var(--line-3);background:var(--raised)}
+.fx-card:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.fx-card.selected{border-color:rgba(var(--accent-rgb),.6);background:linear-gradient(180deg,rgba(var(--accent-rgb),.15),rgba(var(--accent-rgb),.05))}
+.fx-top{display:flex;align-items:center;gap:8px;min-width:0}
+.fx-top b{font-size:var(--fs-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-icon{display:flex;flex:none;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.fx-switch{display:flex;flex:none;align-items:center;justify-content:center;width:22px;height:22px;border:1.5px solid var(--text-3);border-radius:50%}
+.fx-switch i{width:8px;height:8px;border-radius:50%;background:var(--text-3);transition:background var(--t-fast)}
+.fx-switch.on{border-color:var(--accent)}
+.fx-switch.on i{background:var(--accent)}
+.fx-switch:hover{border-color:var(--text)}
+.fx-hint{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em;font-size:var(--fs-1);line-height:1.3;color:var(--text-3)}
+.fx-state{align-self:flex-start}
+.fx-card.off{opacity:.6}
+.fx-card.off .fx-top b{text-decoration:line-through;text-decoration-color:var(--text-3)}
+/* controller box */
+.controller{display:flex;flex:1;flex-direction:column;min-height:0;overflow:hidden;border:1px solid var(--line-2);border-radius:var(--r-3);background:var(--bg)}
+.ctl-head{display:flex;flex:none;flex-wrap:wrap;align-items:center;gap:var(--s-3);padding:9px var(--s-4);border-bottom:1px solid var(--line);background:var(--surface)}
+.ctl-head .toggle{padding:2px 0}
+.ctl-head .toggle span{font-size:var(--fs-4);font-weight:600;color:var(--text)}
+.ctl-title b{display:block;font-size:var(--fs-4)}
+.ctl-title small{display:block;margin-top:2px;font-size:var(--fs-2);color:var(--text-3)}
+.ctl-hint{flex:1;min-width:0;font-size:var(--fs-2);color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl-live{width:220px}
+.ctl-live .gr-meter small{width:64px}
+.ctl-actions{display:flex;gap:6px;margin-left:auto}
+.ctl-body{display:flex;flex:1;gap:var(--s-4);min-height:0;padding:var(--s-3) var(--s-4)}
+.ctl-body.dimmed{opacity:.5}
+.ctl-graph{display:flex;flex:0 0 58%;min-width:0;min-height:0}
+.ctl-graph>.graph,.ctl-graph>.limiter-panel,.ctl-graph>.stereo-panel{flex:1;min-width:0;min-height:0}
+.ctl-graph .comp-graph{grid-template-rows:minmax(0,1fr) auto}
+.ctl-controls{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-2);min-width:0;min-height:0;overflow:auto}
+.ctl-row{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:2px clamp(6px,1vw,14px);width:100%}
+.controller .ctl-row{gap:0 6px}
+.controller .ctl-row:has(.knob.size-xl){gap:0 clamp(16px,3vw,48px)}
+.controller.split .ctl-row{max-width:380px;gap:4px 12px}
+.controller.split .ctl-row.pair{max-width:300px}
+.controller.split .ctl-row .knob.size-l{width:108px}
+.ctl-row-title{width:100%;margin-top:2px;font-size:var(--fs-1);letter-spacing:.07em;text-transform:uppercase;text-align:center;color:var(--text-3)}
+.ctl-row.selects{gap:var(--s-3)}
+.ctl-row.selects .dropdown{width:200px}
+.ctl-row.toggles{gap:6px 20px;margin-top:4px}
+.ctl-row.reference-row{flex-direction:column;align-items:center;gap:6px;margin-top:6px}
+.ctl-note{max-width:420px;font-size:var(--fs-2);line-height:1.4;text-align:center;color:var(--text-3)}
+.ctl-levels{display:flex;justify-content:center;gap:clamp(12px,3vw,40px);height:190px;margin-bottom:10px}
+.ctl-why{display:flex;flex:none;align-items:flex-start;gap:7px;max-height:3.4em;overflow:hidden;padding:7px var(--s-4);border-top:1px solid var(--line);background:var(--surface);font-size:var(--fs-2);line-height:1.4;color:var(--text-2)}
+.ctl-why svg{flex:none;margin-top:2px;color:var(--ok)}
+.controller .knob.size-s{width:66px}
+.controller .knob b{display:flex;align-items:flex-end;justify-content:center;height:2.4em}
+/* a module whose values form a table: rows = bands, columns = parameters */
+.matrix-blocks{display:flex;flex-wrap:wrap;align-items:start;justify-content:center;gap:4px clamp(8px,1.5vw,22px);width:100%}
+.knob-matrix{display:grid;align-items:start;justify-items:center;gap:0 6px;width:100%;max-width:560px}
+.matrix-blocks .knob-matrix{width:auto;gap:2px 10px}
+.km-col{align-self:end;padding-bottom:4px;font-size:var(--fs-1);letter-spacing:.07em;text-transform:uppercase;text-align:center;color:var(--text-3)}
+.km-row{display:inline-flex;align-items:center;justify-self:start;align-self:center;gap:7px;padding:4px 8px 4px 0;border-radius:var(--r-1);font-size:var(--fs-2);color:var(--text-2);white-space:nowrap}
+.km-row i{display:inline-block;width:9px;height:9px;border-radius:50%}
+.km-row.selected{font-weight:600;color:var(--text)}
+.km-cell{display:flex;justify-content:center}
+.km-cell .knob{width:66px}
+.km-cell .knob b{display:none}
+.km-cell .knob-value{margin-top:0}
+.matrix-blocks .km-cell .knob{width:62px}
+.matrix-blocks .km-cell .knob-release,.matrix-blocks .km-cell .knob-hint{max-width:100%;padding:0 6px}
+.matrix-blocks .km-row{gap:5px;padding-right:2px}
+.reference{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:4px 6px 4px 9px;border:1px solid rgba(var(--accent-rgb),.32);border-radius:var(--r-2);font-size:var(--fs-2);color:var(--text-2)}
+.reference span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ==================================================================== graphs */
+/* Everything drawn from the audio stands in a black well. */
+.graph{position:relative;min-width:0}
+.graph svg{shape-rendering:geometricPrecision}
+.graph>svg{display:block;width:100%;height:auto;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--well);touch-action:none;user-select:none}
+.ed-grid{stroke:rgba(255,255,255,.045);stroke-width:1}
+.ed-grid.strong{stroke:rgba(255,255,255,.11)}
+.ed-axis{stroke:rgba(255,255,255,.2);stroke-width:1}
+.ed-axis.dashed{stroke-dasharray:3 4}
+.ed-axis-text{fill:var(--text-3);font-size:10px}
+.ed-axis-text.mid{text-anchor:middle}
+.ed-axis-text.right{text-anchor:end}
+/* The lit line: the response the plugin applies. */
+.ed-line{fill:none;stroke:var(--text);stroke-width:2;stroke-linejoin:round}
+.ed-line-glow{fill:none;stroke:var(--accent-2);stroke-width:7;stroke-linejoin:round;stroke-linecap:round;opacity:.2}
+.ed-band-fill{opacity:.13}
+.ed-band-line{fill:none;stroke-width:1.3;opacity:.8}
+.ed-band.selected .ed-band-fill{opacity:.26}
+.ed-band.selected .ed-band-line{stroke-width:1.8;opacity:1}
+.ed-band-live{opacity:.5}
+.comp-bg{fill:rgba(255,255,255,.015)}
+.comp-dot{fill:var(--text);stroke:var(--accent);stroke-width:2}
+.ed-fill{fill:var(--accent-2);opacity:.10}
+.ed-fill.static{opacity:.12}
+.ed-fill.dynamic{opacity:.38}
+.ed-fill.calm{fill:var(--warn)}
+.spec-in{fill:none;stroke:var(--accent);stroke-width:1.4;opacity:.8}
+.spec-in.faint{opacity:.35}
+.spec-out{fill:none;stroke:var(--text);stroke-width:1.2;opacity:.55}
+.spec-ref{fill:none;stroke:#8fb8f0;stroke-width:1.2;opacity:.8}
+.hover-line{stroke:rgba(255,255,255,.25);stroke-width:1}
+.hover-box{fill:var(--elevated);stroke:var(--line-3)}
+.hover-text{fill:var(--text-2);font-size:10px}
+.hover-text .strong{fill:var(--text);font-weight:600}
+.ed-node,.ed-node:focus-visible,.ed-handle{outline:none}
+.ed-node:focus-visible .ed-dot{stroke:var(--text);stroke-width:2.2}
+.eq-graph.interactive .ed-node,.dyn-graph .ed-node,.comp-graph .ed-node{cursor:grab}
+.ed-node:active{cursor:grabbing}
+.ed-hit{fill:transparent}
+.ed-dot{stroke:var(--well);stroke-width:1.6;transition:r .1s}
+.ed-node:not(.active) .ed-dot{fill-opacity:.55}
+.ed-node.hp:not(.active) .ed-dot,.ed-node.lp:not(.active) .ed-dot{fill-opacity:.12;stroke:var(--text-3);stroke-dasharray:2 2}
+.ed-node:hover .ed-dot,.ed-node:focus-visible .ed-dot{r:8.5}
+.ed-ring{fill:none;stroke-width:1.5;opacity:.6}
+.ed-node.held .ed-dot{stroke:var(--manual);stroke-width:2.5}
+.ed-node.held .ed-ring{stroke:var(--manual)!important}
+.ed-node-label{fill:var(--text);font-size:10px;font-weight:600;text-anchor:middle;pointer-events:none;opacity:0;transition:opacity .12s;paint-order:stroke;stroke:var(--well);stroke-width:3.5px}
+.ed-node-label.left{text-anchor:end}
+.ed-node.selected .ed-node-label,.ed-node:hover .ed-node-label,.ed-node:focus-visible .ed-node-label{opacity:1}
+.ed-handle{cursor:ew-resize}
+.ed-handle-line{stroke:var(--warn);stroke-width:1.2;stroke-dasharray:4 3}
+.ed-grip{fill:var(--elevated);stroke:var(--warn);stroke-width:1}
+.ed-handle.held .ed-grip{fill:rgba(var(--warn-rgb),.25)}
+.ed-handle:focus-visible .ed-grip{stroke:var(--accent)}
+.ed-grip-text{fill:var(--text);font-size:10px;text-anchor:middle;pointer-events:none}
+.band-area{opacity:.07;cursor:pointer}
+.band-area.selected{opacity:.16}
+.band-label{font-size:11px;font-weight:600;text-anchor:middle}
+.band-gr{opacity:.55}
+.knee-area{fill:rgba(var(--accent-rgb),.08)}
+.level-line{stroke-width:1.5}
+.level-line.in{stroke:var(--accent);opacity:.7}
+.level-line.out{stroke:var(--text);opacity:.5}
+.comp-graph{display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:stretch;gap:var(--s-2)}
+.comp-plot{min-width:0;min-height:0}
+.comp-graph.fill .comp-plot,.comp-graph.fill .comp-plot>svg{height:100%}
+.graph-foot{display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px 0 4px}
+.graph-foot .bar-meter.h{width:min(100%,460px)}
+.graph-foot-note{font-size:var(--fs-1);color:var(--text-3)}
+/* level panels (gain, output, limiter) */
+.limiter-panel{display:flex;flex-direction:column;gap:var(--s-3);min-height:0}
+.level-panel{display:flex;flex:1;gap:var(--s-4);min-height:0;padding:var(--s-3) var(--s-4);border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--well)}
+.lp-main{display:flex;flex:1;flex-direction:column;justify-content:center;gap:var(--s-4);min-width:0}
+.lp-group{display:flex;flex-direction:column;gap:5px}
+.lp-title{font-size:var(--fs-1);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.lp-main{container-type:inline-size}
+.lp-row{display:grid;grid-template-columns:minmax(0,1fr) 46px;align-items:center;gap:var(--s-2)}
+.lp-row .num{font-size:var(--fs-1);text-align:right;color:var(--text-2)}
+.lp-scale{margin:0 54px 0 15px}
+@container (max-width:440px){.lp-scale .minor{display:none}}
+.lp-gr{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:0}
+.lp-gr .bar-meter{flex:1;min-height:120px}
+.lp-gr-value{font-size:var(--fs-2);color:var(--text)}
+.limiter-levels{display:flex;justify-content:center;gap:clamp(10px,2.5vw,34px);height:170px}
+.limiter-readouts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-3)}
+/* stereo */
+.stereo-panel{display:flex;flex-direction:column;gap:10px;min-height:0;padding:var(--s-3);border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--well)}
+.stereo-bars{display:flex;flex-direction:column;gap:6px}
+.stereo-field{position:relative;flex:1;min-height:160px}
+.stereo-field svg{display:block;width:100%;height:100%;overflow:visible}
+.st-ring{fill:none;stroke:rgba(255,255,255,.13);stroke-width:1}
+.st-ring.faint{stroke:rgba(255,255,255,.06)}
+.st-diag{stroke:rgba(255,255,255,.07);stroke-width:1}
+.st-axis{stroke:rgba(255,255,255,.18);stroke-width:1;stroke-dasharray:3 4}
+.st-label{fill:var(--text-3);font-size:10px;font-weight:600}
+.st-label.right{text-anchor:end}
+.st-label.mid{text-anchor:middle}
+.st-lens-line{fill:none;stroke:var(--accent);stroke-width:1.6;opacity:.9}
+.stereo-notes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.corr-row{display:grid;grid-template-columns:90px 1fr 44px;align-items:center;gap:10px;font-size:var(--fs-1)}
+.corr-row small{color:var(--text-3)}
+.corr-row.warn .num{color:var(--warn)}
+.corr-track{position:relative;height:6px;border-radius:3px;background:var(--raised)}
+.corr-zero{position:absolute;left:50%;top:-2px;width:1px;height:10px;background:var(--text-3)}
+.corr-track b{position:absolute;top:-2px;width:4px;height:10px;border-radius:2px;background:var(--accent);transform:translateX(-50%)}
+
+/* ==================================================================== responsive */
+/* ---- workspace: the graph gives way first, then the knobs shrink, then the notes go */
+@media(max-width:1200px){.controller.split .ctl-graph{flex:0 0 54%}.matrix-blocks{gap:4px 10px}.matrix-blocks .knob-matrix{gap:2px 5px}.matrix-blocks .km-cell .knob{width:56px}.matrix-blocks .km-row{gap:4px}}
+@media(max-width:1000px){.ctl-graph,.controller.split .ctl-graph{flex:0 0 50%}.ctl-live,.fx-hint{display:none}.matrix-blocks{flex-wrap:nowrap;gap:4px 8px}.matrix-blocks .knob-matrix{gap:2px 3px;min-width:0}.matrix-blocks .km-cell .knob{width:50px}.matrix-blocks .km-cell .knob svg[role=slider]{width:40px;height:40px}.matrix-blocks .km-row{gap:3px;padding-right:0;font-size:var(--fs-1)}.matrix-blocks .km-cell .knob-release,.matrix-blocks .km-cell .knob-hint{padding:0 4px}}
+@media(max-width:760px){.ctl-body{flex-direction:column;overflow:auto}.ctl-graph,.controller.split .ctl-graph{flex:none;display:block}.ctl-graph>.graph{height:210px}.ctl-graph>.stereo-panel,.ctl-graph>.limiter-panel{min-height:0}.ctl-graph .stereo-field{flex:none;height:190px;min-height:0}.ctl-graph .level-panel{flex:none}.ctl-controls{flex:none;overflow:visible}.matrix-blocks{flex-wrap:wrap}.dialog-head{gap:var(--s-2)}.dialog-title small{display:none}.fx-card{padding:8px 7px}.fx-top{flex-direction:column;align-items:flex-start;gap:5px}.fx-top b{white-space:normal;overflow:visible;line-height:1.2}}
+@media(max-height:780px){.controller .knob.size-s{width:64px}.controller .knob.size-s svg[role=slider]{width:44px;height:44px}.ctl-row-title{margin-top:0}.ctl-row{gap:0 8px}}
+@media(max-height:700px){.controller .knob.size-l svg[role=slider]{width:68px;height:68px}.controller .knob.size-l{width:92px}.knob.size-xl svg[role=slider]{width:96px;height:96px}.knob.size-xl{width:140px}.fx-hint{display:none}.fx-card{padding:8px 11px}.controller .knob.size-m{width:70px}.controller .knob.size-m svg[role=slider]{width:52px;height:52px}.ctl-why{display:none}.ctl-body{padding:var(--s-2) var(--s-3)}}
+@media(max-height:640px){.ctl-row-title{display:none}.km-col{height:0;overflow:hidden;padding:0;font-size:0}.controller .knob.size-s{width:62px}.km-cell .knob{width:60px}}
+/* ---- main page. Height first (paddings and knobs shrink, then the notes go), then width (the
+   right column narrows, the header sheds what it can spare, the meters fold, the stage stacks). */
+@media(max-height:760px){.deck .knob svg[role=slider]{width:64px;height:64px}.deck .knob.size-l{width:92px}.auto-top{gap:var(--s-2)}}
+/* In a window at most 700 high, or at most 860 wide (where the meter strip folds to two rows), the
+   automatic card no longer shares the rows of the stage: its facts take their own height at its foot
+   and what it does gets the rest, so the scope keeps a line of its own. */
+@media(max-height:700px),(max-width:860px){.auto-card{display:flex;flex-direction:column;gap:var(--s-3)}.auto-top{flex:1 1 auto}.auto-facts{flex:none;padding-top:var(--s-3)}}
+@media(max-height:660px){main{gap:var(--s-2);padding:var(--s-2) var(--s-3) var(--s-3)}.stage{gap:var(--s-2);grid-template-rows:minmax(150px,1fr) auto}.auto-card{display:flex;flex-direction:column;gap:var(--s-2);padding:var(--s-3) var(--s-4)}.auto-top{flex:1 1 auto;gap:var(--s-2)}.auto-facts{flex:none;padding-top:var(--s-2)}.deck{padding:var(--s-1) var(--s-4) var(--s-2)}.deck-head{min-height:24px}.deck .knob svg[role=slider]{width:54px;height:54px}.deck .knob.size-l{width:84px}.meters{padding:var(--s-1) 0}.readout-sub{display:none}.primary{height:36px}.subtitle{display:none}.card-head{min-height:28px;padding-top:var(--s-2)}.auto-head small{-webkit-line-clamp:1;height:1.35em}}
+@media(max-height:560px){.chooser{gap:var(--s-3)}.kind{padding:var(--s-4)}.chooser h2{font-size:var(--fs-6)}.kind-go{margin-top:var(--s-2)}}
+@media(max-width:1000px){.bypass-toggle{width:auto;padding:0 12px}.bypass-toggle em{display:none}}
+@media(max-width:900px){.deck-head small{visibility:hidden}.segmented.kinds button{width:150px}.knob-row:has(.knob:nth-child(8)){grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:6px 2px}.knob-row:has(.knob:nth-child(8)) .knob{width:100%}.knob-row:has(.knob:nth-child(8)) .knob-release{padding:0 5px}.knob-row:has(.knob:nth-child(8)) .knob-release span{display:none}}
+@media(max-width:860px){.subtitle{display:none}.legend .lg:not(.signal){display:none}.legend .signal{min-width:0;padding-left:0;border-left:0}.meters{grid-template-columns:repeat(3,minmax(0,1fr))}.meters>.readout,.meters>.readout:first-child{padding:var(--s-2) var(--s-3)}.meters>.readout:nth-child(3n){border-right:0}.meters>.readout:nth-child(-n+3){border-bottom:1px solid var(--line)}}
+/* Narrow windows keep the shape of the page: the graph over the meters, the automatic card beside
+   them, the deck below. The card's column and the knob columns narrow; a held knob's release pill
+   keeps its icon (its automatic value is in its tooltip). */
+@media(max-width:720px){.stage{grid-template-columns:minmax(0,1fr) 236px}.hdr{grid-template-columns:minmax(0,1fr) auto auto;gap:var(--s-2)}.bypass-toggle span{display:none}.auto-card{padding-left:var(--s-3);padding-right:var(--s-3)}.fact{padding:0 6px}.fact b{font-size:var(--fs-3)}.deck{padding-left:var(--s-3);padding-right:var(--s-3)}.knob-row{grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:6px 2px}.deck .knob,.deck .knob.size-l{width:100%}.deck .knob-release{padding:0 5px}.deck .knob-release span{display:none}.knob.size-l{width:80px}}
+@media(max-width:700px){.choice{grid-template-columns:minmax(0,1fr);max-width:420px}.choice::before{left:0;right:0;top:50%;bottom:auto;width:auto;height:1px;margin:0}.kind{padding:var(--s-5)}.kind-for{min-height:0}.segmented.kinds{grid-template-columns:auto auto}.segmented.kinds button{width:auto;min-width:40px;padding:0 10px}.segmented.kinds button:not(.active) span{display:none}.deck-head small{display:none}.deck-head{justify-content:space-between}}
+/* Short windows, down to the plugin's minimum of 640 by 520 (and from 620 high where the window is
+   also narrow enough for the meter strip to fold): everything stays on one screen. The header, the
+   paddings and the knobs get smaller, the workspace button keeps only its name, the gaps of the
+   automatic card close up; the scope of the card is then one line (see .scope). */
+@media(max-height:580px),(max-height:620px) and (max-width:860px){main{padding-bottom:var(--s-2)}.hdr{min-height:32px}.hdr .brand-icon{width:30px;height:30px}.stage{grid-template-rows:minmax(120px,1fr) auto}.card-head{min-height:24px;padding-top:6px}.meters>.readout,.meters>.readout:first-child{padding-top:3px;padding-bottom:3px}.deck{padding-bottom:6px}.deck .knob svg[role=slider]{width:44px;height:44px}.deck .knob-hint,.deck .knob-release{margin-top:2px}.auto-card{gap:6px;padding:var(--s-2) var(--s-3)}.auto-top{gap:6px}.auto-facts{padding-top:6px}.auto-head b{font-size:var(--fs-5)}.listen-mode .segmented.sub button{height:24px}.primary{height:32px}.open-panel{padding:2px 8px 2px 2px}.open-icon{width:24px;height:24px}.open-text small{display:none}.auto-selects .dropdown{gap:2px}.fact b{margin-top:2px}.output-meters{gap:2px}.output-meters label{margin-bottom:0}.output-meters .level-meter small{line-height:1}}
+/* With the three scope icons beside them, the two tabs give way earlier: from 900 px the tab that is not chosen keeps its icon, from 700 px both do, and the label of whole-song mixing goes. */
+@media(max-width:900px){.segmented.kinds{grid-template-columns:auto auto}.segmented.kinds button{width:auto;min-width:40px;padding:0 10px}.segmented.kinds button:not(.active) span{display:none}.scope-name{padding:0 10px}}
+@media(max-width:700px){.segmented.kinds button span{display:none}.scope-name{gap:0;font-size:0}}

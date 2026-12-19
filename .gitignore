@@ -1,0 +1,23 @@
+# Built or downloaded: the installers are published as GitHub releases, not kept in the repository
+/AutoAudio_*.exe
+/SHA256SUMS.txt
+/release-notes.md
+AutoAudio/build*/
+AutoAudio/UI/node_modules/
+AutoAudio/UI/dist/
+AutoAudio/installer/obj/
+
+# Working material that is not part of the product
+/Redesign Auto Compose Instrument VST.html
+/Redesign Auto Compose Instrument VST_files/
+/screenshots/
+/.impeccable/
+/.claude/
+AutoAudio/.github/
+
+# Editors and systems
+*.user
+.vs/
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,19 @@
+{
+  "name": "auto-audio-ui",
+  "version": "3.2.2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node ../Tests/UiTests.cjs && node ../Tests/BridgeTests.cjs && node ../Tests/SurfaceTests.cjs && node ../Tests/ComposeUiTests.cjs"
+  },
+  "dependencies": {
+    "lucide-react": "^0.548.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.11",
+    "playwright": "1.51.1"
+  }
+}

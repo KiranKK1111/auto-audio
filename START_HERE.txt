@@ -1,0 +1,219 @@
+AUTO MIXER, AUTO MASTER & AUTO COMPOSE — 3.2.2 ALPHA
+state schema 7 · decision rules 18 · DSP revision 17 · session protocol 7 · UI bridge 7
+
+Install
+  Run AutoAudio_3.2.2.exe (in this folder). It installs the three VST3
+  plugins; then let your DAW scan for plugins. To remove them again use
+  Windows Settings > Apps > Installed apps > Auto Audio.
+
+New in 3.2.2
+  A vibrato's depth points go as far as you pull them, either way; its
+  speed runs from a sixteenth to sixteen times, and a speed point moves
+  alone. Pressed near a pitch point, only that point moves. Notes
+  dragged to the DAW arrive exactly as drawn: a glide stays two notes.
+
+New in 3.2.1
+  Notes are drawn as rounded tubes; a note you add grows in, a note you
+  delete folds away. "Add an instrument" groups the instruments by
+  maker (all Waves instruments under Waves): open a group to see its
+  instruments, one box each, with version, date and file.
+
+New in 3.2.0 (details: AutoAudio/CHANGELOG.md; what was tested: status.md)
+  Auto Compose only; it answers what was found when 3.0.0 was tried in
+  the DAW.
+  Notes into the DAW: select notes (Ctrl + A for all of the part) and
+  drag them out of the plugin window onto a track. A part is dragged
+  out by its chip in the Parts row (Shift: every part). The MIDI chip is
+  gone. What arrives is one clip on one track, the notes as they stand.
+  Legato: a note that glides into the next one is played on as that
+  note, without a new attack (a small tie shows it). Switch: MIDI >
+  "Glides join notes".
+  Instruments: "Add an instrument" shows instruments only, as cards.
+  An opened instrument says in one line how its notes bend. "Bend
+  range" is Auto: it follows the clip. Where a line says the instrument
+  bends less than the clip needs, raise the bend range in the instrument
+  and press Listen.
+  Listen tool (H, beside the pencil): press in the roll to hear what
+  sounds there and see which chord it is.
+  Vibrato (L on a note): pull the dot at its start or end down for a
+  vibrato that grows or dies away; double-click in the strip over it for
+  a point of its speed. The arrow after a selected note carries the note
+  on to another pitch.
+  Chords: pressing a chord only plays it. Drag it into the roll, or onto
+  the chord line over the roll, to use it. Select a note to see every
+  chord that holds it; "Next" shows what could follow.
+  Ruler: click = where Play starts; drag = a stretch that repeats.
+  Also new: the same part once more (Ctrl + drag its block in the Parts
+  lane); a signature from the bar of the start marker on (the signature
+  list); a controller lane that keeps what you drew when you turn it to
+  another controller.
+  The lines about the MIDI chip and about progressions further down
+  describe earlier versions.
+  Not listened to and not tried in a DAW by anybody yet; see status.md.
+
+New in 3.1.0
+  Auto Compose only; it closes what 3.0.0 left open.
+  Play is now play and pause (Space); stop has its own button
+  (Shift + Space). Click in the ruler to say where Play starts; drag
+  the flag at the end of the ruler for where the clip ends.
+  A bend is heard while you drag it (switch it off under ? > Settings).
+  Parts lane (the button beside "Parts"): every part is a block. Drag
+  it to move it, pull its right edge to repeat it, take the Cut tool
+  to split it; Shift + drag copies it.
+  Time signature: the first dropdown on the right of the parts row.
+  Chords: the inner ring of the wheel (inversion, open, spread, octave)
+  now also sets how a chord of the progression lies; the small speaker
+  before a suggestion plays it without adding it. "Your chords" at the
+  bottom of the chord panel and "Your scales..." at the end of the list
+  of scales are for chords and scales of your own.
+  Notes: the LFO has a fifth shape you draw yourself; a fifth lane under
+  the roll draws one more controller (mod wheel, expression, ...);
+  Quantize has swing; Vary makes the notes differ a little.
+  Instruments: each can leave by an output of its own (Out 2 to Out 8;
+  switch the output on in the DAW's mixer). "Listen" plays an
+  instrument two notes where nobody hears them and tells you whether
+  it bends them apart (MPE). The memory an instrument took is shown.
+  ? > Settings and keys: the size of the page, and your own keys.
+  Not listened to and not tried in a DAW by anybody yet; see status.md.
+
+New in 3.0.0
+  Auto Compose is an instrument now. Put it on an instrument track: a
+  note you draw sounds at once on its own piano. Left-click places a
+  note, right-click deletes it, a right-drag erases what it crosses.
+  Instruments (top right): add VST3 instruments of your own; they play
+  the clip together. Each has its volume, mute and solo, and under its
+  name the keys it plays, its transposition and how it is bent: by its
+  pitch wheel (any instrument), by MPE, or as one copy per note so that
+  chords bend apart.
+  Parts (the row under the toolbar): keep a lead, a bass line and the
+  chords apart, mute or solo them, let one repeat, send one to its own
+  instrument. Press a dimmed note to edit its part.
+  Chords (top right): the chord wheel. Root on the outer ring, kind of
+  chord on the next, how it lies on the inner one; press the middle to
+  hear it, drag the middle into the roll. Select a note or two in the
+  roll and the wheel shows which chords they can become and which notes
+  are still missing. Under the wheel: what could come next, and a button
+  that writes four chords by rule.
+  The MIDI chip is dragged onto a track of the DAW: the whole clip. A
+  part's menu drags that part; the grip under selected notes drags those.
+  Auto Mixer: on a bus, choose "A group" or "The whole song" (landing
+  page, or the three icons beside the tabs). It then mixes the sum that
+  plays through it and leaves the loudness to Auto Master.
+  A project that held Auto Compose as an effect may not reopen it in its
+  place: an instrument belongs on an instrument track. Nobody has yet
+  listened to this release or loaded it in a DAW; see status.md.
+
+New in 2.6.0
+  Auto Compose has no inspector any more: a note is edited on the note.
+  To bend a note, select it and press one of the five buttons under it
+  (slide in, bend, slide out, vibrato, straight), or take the Bend tool
+  (P) and drag the note up or down. It works with any instrument: the
+  bend range is set automatically. To put the clip on a track, drag the
+  MIDI chip from the toolbar onto the track.
+  For finer work: double-click for a pitch point, Alt + drag to curve a
+  stretch, pull the rail above a selected note for vibrato depth. Six tools on top, eight note tools beside the roll,
+  velocity / pressure / slide / pan under it. Press ? for every gesture.
+  Chords: pick one chord and the panel suggests what could come next, or
+  writes the rest of the progression for you. Any chord can be used
+  (sevenths, sus, added notes, chords from outside the key), a chord can
+  have its own length, and a progression is saved by name (the bookmark
+  in the panel) and is there in every project. Change chord notes in the
+  roll and the panel shows the chord they now make; "Read from the roll"
+  turns notes you drew into a progression.
+  Auto Mixer and Auto Master: one family of meters, a loudness history,
+  a layout that fits the smallest window without scrolling.
+
+New in 2.5.0
+  Note Bend is now called Auto Compose. Projects made with Note Bend open
+  in it unchanged; the installer replaces the old plugin by itself.
+  Auto Compose writes chords into the roll as ordinary notes.
+  All three plugins and the installer share one new look.
+
+New in 2.4.0
+  Auto Mixer asks what is on the track: a voice or an instrument. Vocal
+  mixing and instrument mixing are two tabs with their own controls.
+  Auto Compose (then Note Bend) is a piano roll whose notes bend. Double-click
+  a note to break it with a point, drag points and ends, press L for
+  vibrato. It sends MIDI to an instrument; the instrument's pitch-bend
+  range must equal the range set in Auto Compose (2 semitones to start).
+
+What changed
+  0.2.0 made the plugins fully autonomous. 0.3.0 completed the processing
+  rack and mastering chain. 0.4.x added the complete control surface as a
+  steering layer over the automatic engine: every control is neutral until
+  you move it. 0.5.0 – 0.8.0 rebuild the interface to the UI brief: a tonal-balance
+  graph with the real EQ response and a hover readout, a metering strip with
+  true peak, range, correlation and L/R output meters, a deck of rotary
+  knobs, and a workspace (Advanced controls / Expert view) with Controls |
+  Modules navigation, a card strip and a graph-first controller box
+  (equaliser, dynamic EQ, multiband, compressor, limiter, stereo). Every
+  curve and meter is real; nothing on the page is decorative.
+    Simple    Auto Mixer: Intensity, Focus, Punch, Warmth, Width, Air.
+              Auto Master: Style, Delivery profile (Custom reveals loudness
+              and ceiling), Intensity, Loud, Low, Mid, High, Dynamics, Width.
+              Both: Auto, A/B compare, Undo, snapshots A/B/C.
+    Advanced  The workspace: a strip of cards (five at a time, arrows for
+              the rest) and one controller box below. Controls: Character /
+              Space / Level & Image / Source on the mixer; Tone / Dynamics &
+              Loudness / Stereo & Output / Direction on the master. Modules:
+              16 per product in processing order, each card with its on/off
+              switch; the box shows the module's graph on the left and all
+              its values on the right, with Lock, live meters and the
+              decisions behind it.
+    Expert    The same workspace with every switch of every module exposed.
+  Every control is also a host-automatable parameter (13 mixer / 29 master).
+  Every change is listed with its version in AutoAudio/CHANGELOG.md.
+
+Windows (primary target)
+  1. Install Visual Studio 2022 (or its Build Tools) with Desktop development
+     with C++, CMake, Ninja and the Microsoft WebView2 Runtime.
+  2. In any PowerShell, in AutoAudio, run:
+         .\scripts\build-windows.ps1 -IntegrationTests
+         .\installer\build-installer.ps1
+  3. Run the AutoAudio_<version>.exe this writes next to START_HERE.txt
+     and rescan plugins in the DAW.
+
+First session
+  The page icon in the header writes a result page that explains
+  everything the plugin did. For a 16-bit export choose Dither 16 bit
+  in Auto Master (Stereo & Output).
+  Name your tracks in the DAW (Lead Vox, BGV, Kick, Bass, Piano ...):
+  from 2.1.0 the names tell Auto Mixer what each track is.
+  Put Auto Mixer on each track and play the song once through. In the
+  default Whole-song mode every instance listens to the entire song and
+  applies its settings when the song ends (or when you stop); Quick 20 s
+  mode decides after 20 seconds and keeps refining as the song plays.
+  Instances playing in the same project then balance the song together.
+  A voice track gets levelled phrase by phrase and its clicks and mouth
+  noises repaired automatically (1.0.0). 1.1.0 also corrects a rough
+  first mix on its own: tracks that are far too quiet or too hot, a voice
+  louder on one side, muffled or washed in room echo, a clipped track, and
+  a mix that is quiet or leans to one side. From 1.2.0 the Auto Mixer
+  tracks of one project react to each other while the song plays: the
+  music makes room for the voice, the bass steps aside for the kick, and
+  the voice follows the level of the music. Mouth clicks in a voice are
+  removed, also on top of sung notes. Put Auto
+  Master last on the master bus and play the complete song: it derives its
+  own loudness goal and reports what it achieved. Then steer if you want:
+  a style, a delivery profile, a reference recording, a knob. Pressing Auto
+  again listens afresh and re-decides everything except modules you locked
+  or bypassed; Undo restores the previous pass; Reset returns everything to
+  automatic. Both plugins report a 7 ms latency that the host
+  compensates.
+
+Verification status of this package (details in AutoAudio/docs/VALIDATION.md)
+  Executed on Windows 11: MSVC x64 build of both VST3 bundles and standalone
+  apps; core suite (685 924 checks, including the control layer, styles,
+  profiles, roles, reference matching, manual fields and locks); Auto Mixer
+  and Auto Master processor integration suites (parameters, re-decisions,
+  locks across passes, snapshots, schema 6, reference files); both browser
+  suites (all three levels, knobs, dropdowns, graphs, meters, no page
+  scrolling at 900x600 to 1600x1000); exhaustive surface suite (40 host
+  controls, 32 module passes, 124 field edits).
+  NOT executed: pluginval, playback with real material inside the DAW,
+  listening evaluation, CPU profiling.
+
+AutoAudio/README.md has detailed build and behaviour notes.
+AutoAudio/UI/dist/index.html (Mixer and Master) and compose.html (Auto
+Compose) are interactive previews with illustrative data: open them in
+a browser.

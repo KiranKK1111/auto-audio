@@ -1,0 +1,724 @@
+/* Auto Compose: the piano roll, its parts, its note tools, its expression lanes, the instrument rack
+   and the chord wheel. Tokens and the shared controls come from the design system (../system);
+   this file arranges them and draws the roll and the wheel.
+   The roll is the black well of this product: notes are ribbons in the colour of their part (amber,
+   the product's accent, for the first), the pitch line of a bent note runs through its ribbon in a
+   light cream that nothing else uses. Amber is what sounds (notes, the chord on the wheel); the
+   suite's aqua is what controls it (pressure, voicing, the notes a chord must contain). */
+@import "../system/tokens.css";
+@import "../system/controls.css";
+
+.compose-app{--note-rgb:var(--compose-rgb);--pitch:#FFF1D6;--roll:var(--well);--hair:rgba(255,255,255,.05);--hair-2:rgba(255,255,255,.10);--hair-3:rgba(255,255,255,.2);
+ display:grid;grid-template-rows:auto auto minmax(0,1fr);user-select:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---- toolbar: one row; groups are separated by space, not by boxes */
+.bar{display:flex;align-items:center;gap:var(--s-4);min-width:0;padding:var(--s-2) var(--s-4);overflow:hidden;border-bottom:1px solid var(--line-2);background:linear-gradient(180deg,var(--elevated),var(--surface))}
+.bar-brand{display:flex;flex:none;align-items:center;gap:10px}
+.bar-brand b{font-family:var(--font-display);font-size:var(--fs-5);font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.bar-group{display:flex;flex:none;align-items:center;gap:6px}
+.bar-space{flex:1;min-width:0}
+.bar .dropdown{width:100px}
+.bar-group.scale .dropdown[data-id=key]{width:60px}
+.bar-group.scale .dropdown[data-id=scale]{width:168px}
+.segmented.tools button{width:34px;height:26px;padding:0;color:var(--text-2)}
+.segmented.tools button.active{color:var(--ink);background:var(--accent);box-shadow:none}
+.transport{display:flex;flex:none;align-items:center;gap:10px}
+.play{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid rgba(var(--accent-rgb),.5);border-radius:50%;background:rgba(var(--accent-rgb),.12);color:var(--accent);transition:background var(--t-fast),transform var(--t-fast)}
+.play:hover:not(:disabled){background:rgba(var(--accent-rgb),.24)}
+.play:active:not(:disabled){transform:scale(.94)}
+.play.on{background:var(--accent);color:var(--ink)}
+.play svg{margin-left:1px}
+.play.on svg{margin-left:0}
+.position{display:flex;flex-direction:column;min-width:86px;line-height:1.15}
+.num-box.tempo{width:86px;height:30px}
+.num-box.tempo input{text-align:right;font-weight:600}
+.num-box.tempo input:disabled{color:var(--text-2)}
+.transport .icon-button+.icon-button{margin-left:-4px}
+.position b{font-family:var(--font-display);font-size:var(--fs-5);font-weight:600;letter-spacing:-.01em}
+.position small{font-size:var(--fs-1);color:var(--text-2);white-space:nowrap}
+
+/* ---- work area: the roll and its lane on the left, the inspector on the right */
+.work{display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
+.with-dock .work{grid-template-columns:minmax(0,1fr) 320px}
+.roll-wrap{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0;background:var(--roll)}
+.roll{min-height:0;overflow:auto;scrollbar-color:var(--raised-2) var(--roll)}
+.roll-content{position:relative;display:grid;grid-template-columns:58px auto;grid-template-rows:24px auto}
+.track-corner{top:24px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-size:var(--fs-1);letter-spacing:.04em;color:var(--text-3)}
+.corner{position:sticky;top:0;left:0;z-index:4;border-right:1px solid var(--line-2);border-bottom:1px solid var(--line-2);background:var(--surface)}
+.ruler{position:sticky;top:0;z-index:3;display:block;border-bottom:1px solid var(--line-2);background:var(--surface);cursor:pointer;touch-action:none}
+.ruler line{stroke:var(--hair-3)}
+.ruler text{fill:var(--text-2);font-size:10px;font-variant-numeric:tabular-nums}
+.ruler .beyond{fill:rgba(5,6,7,.6)}
+.ruler .loop-end{fill:var(--accent)}
+.keys{position:sticky;left:0;z-index:2;display:block;border-right:1px solid #000;background:#b0b4ba;cursor:pointer}
+.keys rect.white{fill:#b9bdc3;stroke:#8a8f97;stroke-width:.5}
+.keys rect.black{fill:#17191c}
+.keys rect.out{opacity:.45}
+.keys g:active rect{fill:var(--accent)}
+.keys text{fill:#40454d;font-size:10px;font-weight:600;text-anchor:end;pointer-events:none}
+.grid{display:block;touch-action:none;cursor:default;outline:none}
+.tool-draw .grid,.tool-brush .grid{cursor:crosshair}
+.tool-stamp .grid{cursor:copy}
+.row.black{fill:rgba(255,255,255,.022)}
+.row.c{fill:rgba(255,255,255,.05)}
+.row.out{fill:rgba(0,0,0,.5)}
+.bar-line{stroke:var(--hair-3);stroke-width:1}
+.beat-line{stroke:var(--hair-2);stroke-width:1}
+.sub-line{stroke:var(--hair);stroke-width:1}
+.grid .beyond{fill:rgba(5,6,7,.6)}
+/* A note is a ribbon that follows its pitch: a broad, quiet band with the exact line running
+   through it. Its two ends and its points are handles; they show on the note under the pointer
+   and on the selected ones. */
+.ribbon{fill:none;stroke:rgb(var(--note-rgb));stroke-linecap:butt;stroke-linejoin:round;cursor:grab;transition:stroke var(--t-fast)}
+.note.selected .ribbon{stroke:color-mix(in srgb,rgb(var(--note-rgb)) 62%,#fff)}
+/* The other parts, and what a part that repeats plays again: there to be seen and to be pressed, not in the way. */
+.ghost{fill:none;stroke:rgb(var(--note-rgb));stroke-opacity:.26;stroke-linecap:butt;stroke-linejoin:round;cursor:pointer;transition:stroke-opacity var(--t-fast)}
+.ghost.again{stroke-opacity:.16}
+.ghost.silent{stroke-opacity:.09}
+.ghost:hover{stroke-opacity:.5}
+.note-name{fill:rgba(237,238,240,.82);font-size:10px;font-weight:600;pointer-events:none}
+.nodes{opacity:0;transition:opacity var(--t-fast)}
+.note:hover .nodes,.note.selected .nodes,.tool-point .nodes,.tool-cut .note:hover .nodes{opacity:1}
+.point,.end{fill:var(--pitch);stroke:var(--roll);stroke-width:2;cursor:grab}
+.end{fill:#fff;cursor:move}
+.end.start{cursor:move}
+.point.selected,.end.selected{fill:#fff;stroke:var(--accent);stroke-width:2.5}
+.point:hover,.end:hover{fill:#fff;stroke:var(--accent)}
+.tool-point .ribbon{cursor:copy}
+.tool-cut .ribbon{cursor:col-resize}
+.marquee{fill:rgba(var(--accent-2-rgb),.10);stroke:rgba(var(--accent-2-rgb),.75);stroke-width:1;stroke-dasharray:4 3}
+.playhead line{stroke:#fff;stroke-width:1}
+.playhead{will-change:transform}
+/* An empty clip teaches its gestures where they happen. */
+.empty{position:absolute;left:calc(58px + (100% - 58px)/2);top:42%;display:flex;flex-direction:column;gap:var(--s-3);width:min(440px,calc(100% - 120px));padding:var(--s-5);border:1px dashed var(--hair-3);border-radius:var(--r-3);background:rgba(13,14,16,.9);transform:translate(-50%,-50%);pointer-events:none}
+.empty b{font-family:var(--font-display);font-size:var(--fs-5);font-weight:600}
+.empty ul{display:flex;flex-direction:column;gap:9px}
+.empty li{display:flex;align-items:flex-start;gap:10px;font-size:var(--fs-3);line-height:1.45;color:var(--text-2)}
+.empty li svg{flex:none;margin-top:2px;color:var(--accent)}
+.empty li em{margin-right:6px;font-weight:600;color:var(--text)}
+.empty .text-button{align-self:flex-start;pointer-events:auto}
+
+/* Curve handles of the selected note: a hairline from the point to a small diamond. */
+.handle line{stroke:var(--pitch);stroke-width:1;opacity:.6;pointer-events:none}
+.handle rect{fill:var(--roll);stroke:var(--pitch);stroke-width:1.5;cursor:grab}
+.handle rect:hover{fill:var(--pitch)}
+/* The LFO of the selected note. The rail and the crest line are in the product's amber; what
+   sets its speed, its shape and where it runs is in the suite's aqua, the colour of control. */
+.lfo-rail{fill:none;stroke:rgba(var(--accent-rgb),.75);stroke-width:1.5;stroke-dasharray:2 4;stroke-linecap:round;pointer-events:none}
+.lfo-line{fill:none;stroke:var(--accent);stroke-width:1.5;pointer-events:none}
+.lfo-hit{fill:none;stroke:transparent;stroke-width:12;cursor:ns-resize}
+.lfo-hit:hover+text,.lfo:hover .lfo-rail{stroke:var(--accent)}
+.lfo-depth{fill:var(--accent);font-size:10px;font-weight:600;font-variant-numeric:tabular-nums;pointer-events:none}
+.lfo-post{stroke:var(--accent-2);stroke-width:1}
+.lfo-speed,.lfo-shape{fill:var(--elevated);stroke:rgba(var(--accent-2-rgb),.7);stroke-width:1;cursor:ew-resize}
+.lfo-shape{stroke:var(--line-3);cursor:pointer}
+.lfo-speed:hover,.lfo-shape:hover{fill:var(--raised)}
+.lfo-word{fill:var(--text);font-size:10px;font-weight:600;text-anchor:middle;font-variant-numeric:tabular-nums;pointer-events:none}
+.lfo-end{fill:var(--accent-2);stroke:var(--roll);stroke-width:1.5;cursor:ew-resize}
+.lfo-env{fill:var(--accent);stroke:var(--roll);stroke-width:2;cursor:grab}
+.lfo-env:hover{fill:#fff}
+.stamp-ghost{fill:rgba(var(--note-rgb),.10);stroke:rgba(var(--note-rgb),.8);stroke-width:1;stroke-dasharray:3 3}
+.chord-note .ribbon{stroke:color-mix(in srgb,rgb(var(--note-rgb)) 72%,#8a8f97)}
+.tip{fill:#fff;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--roll);stroke-width:4px;stroke-linejoin:round}
+
+/* ---- expression panel under the roll: tabs and the hint line, then the lane itself */
+.lane{position:relative;display:grid;grid-template-columns:58px minmax(0,1fr);border-top:1px solid var(--line-2);background:var(--bg)}
+.lane-grip{position:absolute;top:-4px;left:0;right:0;z-index:6;height:8px;cursor:ns-resize;touch-action:none}
+.lane-grip:hover{background:linear-gradient(180deg,transparent 3px,rgba(var(--accent-rgb),.6) 3px,rgba(var(--accent-rgb),.6) 5px,transparent 5px)}
+.lane-head{grid-column:1/-1;display:flex;align-items:center;gap:var(--s-4);min-width:0;padding:0 var(--s-3) 0 6px;border-bottom:1px solid var(--line);background:var(--surface)}
+.lane-head .segmented.sub{flex:none;flex-wrap:nowrap;gap:2px}
+.lane-head .segmented.sub button{height:20px;padding:0 9px;border-color:transparent;background:none;font-size:var(--fs-1);color:var(--text-2)}
+.lane-head .segmented.sub button.active{border-color:rgba(var(--accent-rgb),.55);background:rgba(var(--accent-rgb),.12);color:var(--text)}
+.hint-line{flex:1;min-width:0;overflow:hidden;font-size:var(--fs-2);color:var(--text-3);text-align:right;white-space:nowrap;text-overflow:ellipsis}
+.hint-line.said{color:var(--accent)}
+.lane-gutter{border-right:1px solid var(--line-2);background:var(--surface)}
+.lane-body{position:relative;min-width:0;overflow:hidden}
+.lane-inner{position:relative;height:100%;will-change:transform}
+.lane-svg{display:block;touch-action:none;cursor:ns-resize}
+.lane-line{stroke:var(--hair)}
+.lane-line.mid{stroke:var(--hair-3)}
+.velocity .stem{stroke:rgba(var(--note-rgb),.7);stroke-width:3;stroke-linecap:round}
+.velocity .head{fill:rgb(var(--note-rgb))}
+.velocity .selected .stem{stroke:#fff}
+.velocity .selected .head{fill:#fff}
+.curve{cursor:crosshair}
+.lane-span{fill:rgba(var(--accent-2-rgb),.07)}
+.lane-curve{fill:none;stroke:rgba(var(--accent-2-rgb),.4);stroke-width:1.5}
+.lane-curve.selected{stroke:var(--accent-2);stroke-width:2}
+.lane-point{fill:var(--accent-2);stroke:var(--bg);stroke-width:2;cursor:grab}
+.lane-hint{fill:var(--text-2);font-size:11px}
+.lane-playhead{position:absolute;top:0;bottom:0;left:0;width:1px;background:#fff;pointer-events:none}
+/* Zoom sits on the roll it acts on. */
+.zoom{position:absolute;right:14px;z-index:5;display:flex;overflow:hidden;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--elevated);box-shadow:0 6px 16px rgba(0,0,0,.5)}
+.zoom button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;color:var(--text-2)}
+.zoom button+button{border-left:1px solid var(--line)}
+.zoom button:hover{color:var(--text);background:var(--raised)}
+.zoom button:active{background:var(--raised-2)}
+.zoom button.word{width:auto;padding:0 10px;font-size:var(--fs-2)}
+/* The menu of a right-click: what can be done with the note under the pointer. */
+.menu{position:absolute;z-index:8;min-width:228px;padding:4px;border:1px solid var(--line-2);border-radius:var(--r-3);background:var(--elevated);box-shadow:var(--shadow-2);animation:pop-in var(--t-fast) var(--ease)}
+.menu button{display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);width:100%;height:30px;padding:0 10px;border-radius:var(--r-1);font-size:var(--fs-3);color:var(--text);text-align:left}
+.menu button:hover:not(:disabled),.menu button:focus-visible{background:rgba(var(--accent-rgb),.14);outline:none}
+.menu button:disabled{color:var(--text-3);opacity:.6}
+.menu kbd{font-size:var(--fs-1);color:var(--text-2)}
+
+/* ---- note tools: a column on the roll's right edge. A click applies the tool; the notch beside
+   it opens its few choices. */
+.side-tools{position:absolute;top:36px;right:14px;z-index:5;display:flex;flex-direction:column;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--elevated);box-shadow:0 6px 16px rgba(0,0,0,.5)}
+.side-tool{position:relative;display:flex}
+.side-tool+.side-tool{border-top:1px solid var(--line)}
+.side-main{display:inline-flex;align-items:center;justify-content:center;width:32px;height:28px;color:var(--text-2)}
+.side-more{position:absolute;top:0;right:100%;display:inline-flex;align-items:center;justify-content:center;width:14px;height:28px;border:1px solid var(--line-2);border-right:0;border-radius:var(--r-1) 0 0 var(--r-1);background:var(--elevated);color:var(--text-3);opacity:0;transition:opacity var(--t-fast)}
+.side-tool:hover .side-more,.side-tool:focus-within .side-more,.side-tool.open .side-more{opacity:1}
+.side-main:hover:not(:disabled),.side-more:hover:not(:disabled){color:var(--text);background:var(--raised)}
+.side-main:active:not(:disabled){background:var(--raised-2);color:var(--accent)}
+.side-main:disabled{color:var(--text-3);opacity:.45;cursor:default}
+.side-tool .side-more:disabled{opacity:0;pointer-events:none}
+.side-tool.open .side-main{color:var(--accent)}
+.side-pop{position:absolute;top:-1px;right:calc(100% + 18px);z-index:9;display:flex;flex-direction:column;gap:var(--s-2);width:max-content;max-width:300px;padding:var(--s-3);border:1px solid var(--line-2);border-radius:var(--r-3);background:var(--elevated);box-shadow:var(--shadow-2);animation:pop-in var(--t-fast) var(--ease)}
+.choice-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);font-size:var(--fs-2);color:var(--text-2)}
+.choice-row>span:first-child{flex:none;white-space:nowrap}
+.choice-row .segmented.sub{flex-wrap:nowrap}
+.choice-row .segmented.sub button{height:24px;padding:0 8px}
+.choice-row .dropdown{width:72px}
+.shapes{display:grid;grid-template-columns:repeat(3,76px);gap:6px}
+.shape{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px 7px;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--well);font-size:var(--fs-1);line-height:1.2;text-align:center;color:var(--text-2);transition:border-color var(--t-fast),color var(--t-fast),background var(--t-fast)}
+.shape svg{width:34px;height:26px}
+.shape path{fill:none;stroke:var(--pitch);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.shape:hover,.shape.on{border-color:rgba(var(--accent-rgb),.6);color:var(--text)}
+.shape:hover{background:var(--bg)}
+.shape:active{background:var(--raised)}
+/* The Stamp tool's card: which chord a click places. */
+.stamp-card{position:absolute;top:36px;left:70px;z-index:5;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border:1px solid var(--line-2);border-radius:var(--r-3);background:var(--elevated);box-shadow:0 6px 16px rgba(0,0,0,.5)}
+.stamp-name{min-width:52px;font-family:var(--font-display);font-size:var(--fs-5);font-weight:600;color:var(--accent);white-space:nowrap}
+.stamp-card .dropdown{width:112px}
+.stamp-card .dropdown[data-id=chordType]{width:132px}
+.stamp-card .text-button{width:48px;justify-content:center;padding:0}
+
+/* ---- popovers over the roll: output and clip; keys and gestures */
+.popover{position:absolute;top:8px;right:60px;z-index:11;display:flex;flex-direction:column;gap:var(--s-3);width:316px;max-height:calc(100% - 16px);padding:var(--s-4);overflow:auto;border:1px solid var(--line-2);border-radius:var(--r-3);background:var(--elevated);box-shadow:var(--shadow-2);user-select:text;animation:pop-in var(--t-fast) var(--ease)}
+.popover.help{width:404px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);min-height:24px}
+.panel-head h3{font-size:var(--fs-4);font-weight:600;letter-spacing:-.005em}
+.panel-head h3 small{margin-left:4px;font-size:var(--fs-2);font-weight:400;color:var(--text-2)}
+.popover .segmented.sub{flex-wrap:nowrap}
+.popover>.segmented.sub button{flex:1}
+.toggles{display:flex;flex-direction:column;gap:2px}
+.hint{font-size:var(--fs-2);line-height:1.5;color:var(--text-2)}
+.hint.warn{color:var(--warn)}
+.file-row{display:flex;flex-wrap:wrap;gap:6px}
+.choice-row .num-box{width:96px}
+.gestures{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:6px var(--s-3);font-size:var(--fs-2);line-height:1.35}
+.gestures dt{font-weight:600;color:var(--text)}
+.gestures dd{color:var(--text-2)}
+.midi-chip{display:inline-flex;flex:none;align-items:center;gap:3px;height:28px;padding:0 9px 0 5px;border:1px solid rgba(var(--accent-rgb),.45);border-radius:var(--r-2);background:rgba(var(--accent-rgb),.08);font-size:var(--fs-2);font-weight:600;color:var(--text);cursor:grab;touch-action:none}
+.midi-chip svg{color:var(--accent)}
+.midi-chip:hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.16)}
+.midi-chip:active{cursor:grabbing}
+.quick rect{fill:var(--elevated);stroke:var(--line-3);stroke-width:1;cursor:pointer}
+.quick rect:hover{fill:var(--raised-2);stroke:var(--accent)}
+.quick path{fill:none;stroke:var(--pitch);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.quick .dots path{stroke:var(--text-2);stroke-width:2.6}
+.quick .dots rect[data-quick=midi]{cursor:grab}
+.popover>.segmented.sub button{padding:0 6px}
+.out-pill{display:inline-flex;flex:none;align-items:center;height:28px;padding:0 10px;border:1px solid var(--line-2);border-radius:var(--r-pill);background:var(--well);font-size:var(--fs-2);font-weight:600;font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap}
+.out-pill:hover,.out-pill[aria-expanded=true]{border-color:rgba(var(--accent-rgb),.6)}
+.out-pill.warn{border-color:rgba(var(--warn-rgb),.6);color:var(--warn)}
+.chords-toggle.lit{border-color:rgba(var(--accent-rgb),.5);background:rgba(var(--accent-rgb),.10);color:var(--accent)}
+
+/* ---- chord panel: the progression, what could come next, every chord of the key */
+.next-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);min-height:24px}
+.next-head h4{min-width:0;overflow:hidden;font-size:var(--fs-1);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);white-space:nowrap;text-overflow:ellipsis}
+.suggestions{display:flex;flex-direction:column;gap:5px}
+.suggestion{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:baseline;align-content:center;gap:8px;height:36px;padding:0 10px;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--well);text-align:left;transition:border-color var(--t-fast),background var(--t-fast)}
+.suggestion b{font-size:var(--fs-5);font-weight:600;color:var(--text)}
+.suggestion small{font-size:var(--fs-1);color:var(--text-3)}
+.suggestion span{overflow:hidden;font-size:var(--fs-2);color:var(--text-2);text-align:right;white-space:nowrap;text-overflow:ellipsis}
+.suggestion.best{border-color:rgba(var(--accent-rgb),.55)}
+.suggestion.best b{color:var(--accent)}
+.suggestion:hover{border-color:var(--accent);background:var(--bg)}
+.suggestion:active,.chord:active{background:var(--raised)}
+.chord-row{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:4px;font-size:var(--fs-1);text-transform:uppercase;color:var(--text-3)}
+.chord-row.any{grid-template-columns:40px 54px minmax(0,1fr) auto}
+.chord-row.any .dd-button{padding:0 7px;gap:4px}
+.chord-row .dropdown,.chord-row .text-button{letter-spacing:0;text-transform:none}
+.all-chords{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.all-chords.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.head-buttons{display:flex;gap:4px}
+.saved{display:flex;flex-direction:column;gap:6px;padding:var(--s-2);border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--well)}
+.saved-new{display:flex;gap:6px}
+.saved-new .num-box{flex:1;min-width:0}
+.saved-new input{width:100%;text-align:left}
+.saved-list{display:flex;flex-direction:column;gap:3px;max-height:150px;overflow-y:auto}
+.saved-list li{display:flex;align-items:center;gap:4px}
+.saved-item{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0;padding:5px 8px;border:1px solid var(--line);border-radius:var(--r-1);text-align:left}
+.saved-item b{overflow:hidden;font-size:var(--fs-3);color:var(--text);white-space:nowrap;text-overflow:ellipsis}
+.saved-item small{overflow:hidden;font-size:var(--fs-1);color:var(--text-3);white-space:nowrap;text-overflow:ellipsis}
+.saved-item:hover{border-color:rgba(var(--accent-rgb),.6);background:var(--bg)}
+.chord{min-width:0;height:26px;padding:0 1px;overflow:hidden;letter-spacing:0;text-transform:none;border:1px solid var(--line);border-radius:var(--r-1);background:none;font-size:var(--fs-2);color:var(--text-2);white-space:nowrap}
+.chord.dim,.chord.aug{color:var(--text-3)}
+.chord:hover{border-color:rgba(var(--accent-rgb),.6);color:var(--text)}
+.chord-foot{display:flex;flex-direction:column;gap:var(--s-2);margin-top:auto;padding-top:var(--s-3);border-top:1px solid var(--line)}
+.fill{border-color:rgba(var(--accent-rgb),.45);color:var(--text)}
+.fill svg{color:var(--accent)}
+.foot-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2)}
+.foot-row .segmented.sub{flex:1;flex-wrap:nowrap}
+.foot-row .segmented.sub button{flex:1;padding:0 2px}
+.foot-row.links{min-height:16px}
+
+/* ---- parts: one row under the toolbar. On the left the parts of the clip, on the right what belongs to the clip (grid, key and scale). */
+.parts{display:flex;align-items:center;gap:var(--s-3);min-width:0;height:34px;padding:0 var(--s-4) 0 0;border-bottom:1px solid var(--line-2);background:var(--surface)}
+.parts-label{flex:none;width:58px;padding-right:6px;font-size:var(--fs-1);letter-spacing:.04em;text-align:right;color:var(--text-3)}
+.parts-row{display:flex;flex:1;align-items:center;gap:6px;min-width:0}
+.parts-clip{display:flex;flex:none;align-items:center;gap:var(--s-3)}
+.parts .dropdown{width:100px}
+.parts .bar-group.scale .dropdown[data-id=key]{width:60px}
+.parts .bar-group.scale .dropdown[data-id=scale]{width:160px}
+.part{position:relative;display:flex;flex:0 1 auto;align-items:center;gap:2px;min-width:0;height:24px;padding:0 2px 0 0;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--well);transition:border-color var(--t-fast),background var(--t-fast)}
+.part:hover{border-color:var(--line-3)}
+.part.active{border-color:rgba(var(--part-rgb),.75);background:rgba(var(--part-rgb),.12)}
+.part-main{display:flex;align-items:center;gap:6px;min-width:0;height:100%;padding:0 6px 0 8px;font-size:var(--fs-2);color:var(--text-2)}
+.part-main span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.part.active .part-main{font-weight:600;color:var(--text)}
+.part.silent .part-main span{opacity:.5}
+.part-dot{flex:none;width:8px;height:8px;border-radius:50%;background:rgb(var(--part-rgb))}
+.part.silent .part-dot{background:none;box-shadow:inset 0 0 0 1.5px rgba(var(--part-rgb),.7)}
+.part-rep{flex:none;color:var(--text-3)}
+.part-name{width:104px;height:20px;margin:0 2px 0 6px;padding:0 4px;border-radius:var(--r-1);background:var(--bg);font-size:var(--fs-2);color:var(--text);outline:1px solid var(--accent)}
+.ms{display:inline-flex;flex:none;align-items:center;justify-content:center;width:18px;height:18px;border:1px solid transparent;border-radius:var(--r-1);font-size:var(--fs-1);font-weight:600;color:var(--text-3)}
+.ms:hover{border-color:var(--line-3);color:var(--text)}
+.ms.on.mute{border-color:rgba(var(--bad-rgb),.55);background:rgba(var(--bad-rgb),.12);color:var(--bad)}
+.ms.on.solo{border-color:rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.14);color:var(--accent)}
+.part-more{display:inline-flex;flex:none;align-items:center;justify-content:center;width:16px;height:18px;border-radius:var(--r-1);color:var(--text-3)}
+.part-more:hover,.part-more[aria-expanded=true]{background:var(--raised);color:var(--text)}
+.part-add{display:inline-flex;flex:none;align-items:center;justify-content:center;width:24px;height:24px;border:1px dashed var(--line-3);border-radius:var(--r-2);color:var(--text-3)}
+.part-add:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.7);color:var(--accent)}
+.part-menu{position:absolute;top:calc(100% + 6px);left:-1px;z-index:12;display:flex;flex-direction:column;gap:var(--s-3);width:288px;padding:var(--s-3);border:1px solid var(--line-2);border-radius:var(--r-3);background:var(--elevated);box-shadow:var(--shadow-2);animation:pop-in var(--t-fast) var(--ease)}
+.swatches{display:flex;gap:6px}
+.swatch{width:18px;height:18px;border:2px solid var(--elevated);border-radius:50%;background:rgb(var(--part-rgb));box-shadow:0 0 0 1px var(--line-2)}
+.swatch:hover{box-shadow:0 0 0 1px var(--line-3)}
+.swatch.on{box-shadow:0 0 0 1.5px var(--text)}
+.plays-on{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-2);color:var(--text-2)}
+.plays-list{display:flex;flex-wrap:wrap;gap:4px}
+.play-on{height:24px;max-width:100%;padding:0 9px;overflow:hidden;border:1px solid var(--line-2);border-radius:var(--r-pill);font-size:var(--fs-2);color:var(--text-3);white-space:nowrap;text-overflow:ellipsis}
+.play-on:hover{border-color:var(--line-3);color:var(--text)}
+.play-on.on{border-color:rgba(var(--accent-2-rgb),.6);background:rgba(var(--accent-2-rgb),.12);color:var(--text)}
+.menu-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:var(--s-3);border-top:1px solid var(--line)}
+.menu-actions .text-button{justify-content:center}
+.midi-part{cursor:grab;touch-action:none}
+.midi-part svg{color:var(--accent)}
+
+/* ---- the chord line: the progression over the roll, in time */
+.chord-track{position:sticky;top:24px;z-index:3;height:22px;border-bottom:1px solid var(--line-2);background:var(--bg)}
+.cblock{position:absolute;top:2px;display:flex;height:17px;min-width:0}
+.cblock-main{display:flex;flex:1;align-items:baseline;gap:5px;min-width:0;padding:0 6px;overflow:hidden;border:1px solid var(--line-2);border-radius:var(--r-1);background:var(--elevated);line-height:15px;text-align:left;white-space:nowrap;cursor:grab;touch-action:none}
+.cblock-main b{font-size:var(--fs-2);font-weight:600;color:var(--text)}
+.cblock-main small{font-size:var(--fs-1);color:var(--text-3)}
+.cblock-main:hover{border-color:var(--line-3);background:var(--raised)}
+.cblock.chosen .cblock-main{border-color:var(--accent);background:rgba(var(--accent-rgb),.16)}
+.cblock.off .cblock-main{border-style:dashed}
+.cblock.off .cblock-main b{color:var(--warn)}
+.cblock.moving{opacity:.45}
+.cblock-edge{position:absolute;top:0;right:-3px;bottom:0;width:7px;cursor:ew-resize;touch-action:none}
+.cblock-drop{position:absolute;top:-1px;right:5px;display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-top:2px;border-radius:50%;background:var(--raised-2);color:var(--text)}
+.cblock-drop:hover{background:var(--bad);color:var(--ink)}
+.cblock-mark{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;border-radius:1px;background:var(--accent-2);pointer-events:none}
+
+/* ---- the right column: the instrument rack and, docked, the chord panel */
+.dock{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;border-left:1px solid var(--line-2);background:var(--surface)}
+.dock>.segmented.sub{flex:none;flex-wrap:nowrap;padding:var(--s-3) var(--s-4) 0}
+.dock>.segmented.sub button{flex:1}
+.rack{position:relative;display:flex;flex:1;flex-direction:column;gap:var(--s-3);min-height:0;padding:var(--s-4);overflow:auto}
+.layers{display:flex;flex-direction:column}
+.layer{display:flex;flex-direction:column;gap:8px;padding:10px 0}
+.layer+.layer{border-top:1px solid var(--line)}
+.layer-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:4px}
+.layer-name{display:flex;align-items:center;gap:8px;min-width:0;padding:2px 4px 2px 0;border-radius:var(--r-1);text-align:left}
+.layer-icon{display:inline-flex;flex:none;align-items:center;justify-content:center;width:24px;height:24px;border:1px solid var(--line-2);border-radius:var(--r-1);background:var(--well);color:var(--text-2)}
+.layer-dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.layer.muted .layer-dot{background:var(--text-3)}
+.layer.loading .layer-dot{animation:pulse 1.4s ease-in-out infinite}
+.layer.broken .layer-icon{color:var(--bad)}
+.layer-words{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
+.layer-words b{overflow:hidden;font-size:var(--fs-3);color:var(--text);white-space:nowrap;text-overflow:ellipsis}
+.layer-words small{overflow:hidden;font-size:var(--fs-1);color:var(--text-3);white-space:nowrap;text-overflow:ellipsis}
+.layer.muted .layer-words b{color:var(--text-2)}
+.layer-chevron{flex:none;color:var(--text-3);transition:transform var(--t-med) var(--ease)}
+.layer.open .layer-chevron{transform:rotate(180deg)}
+.layer-name:hover .layer-chevron{color:var(--text)}
+.layer .ms{width:22px;height:22px;border-color:var(--line-2)}
+/* The level of a layer is drawn behind its volume: the fill is what sounds now, the thumb where the volume stands, on one scale. */
+.layer-level{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 58px;align-items:center;gap:var(--s-2)}
+.layer-meter{display:grid;grid-column:1;grid-row:1;gap:2px;pointer-events:none}
+.layer-meter .meter-track{height:4px;--warn-at:67%;--hot-at:83%}
+.range-field.level{grid-column:1;grid-row:1}
+.range-field.level input::-webkit-slider-runnable-track{background:transparent}
+.range-field.level input::-webkit-slider-thumb{width:12px;height:16px;margin-top:-6px;border-radius:3px;background:var(--text);border:2px solid var(--surface)}
+.layer-db{font-size:var(--fs-2);text-align:right;color:var(--text-2);white-space:nowrap}
+.layer-error{margin:0}
+.layer-card{display:flex;flex-direction:column;gap:var(--s-3);padding:var(--s-3);border:1px solid var(--line-2);border-radius:var(--r-3);background:var(--well);animation:pop-in var(--t-fast) var(--ease)}
+.pair-row{display:flex;align-items:center;gap:6px;font-size:var(--fs-2);color:var(--text-2)}
+.pair-row>span:first-child{flex:none;width:84px}
+.pair-row .num-box{width:56px;height:24px;padding:0 6px}
+.pair-row .num-box input{text-align:center}
+.pair-row>i{font-size:var(--fs-1);color:var(--text-3)}
+.pair-row .segmented.sub{flex-wrap:nowrap;gap:3px}
+.pair-row .segmented.sub button{height:24px;padding:0 6px}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--well)}
+.stepper button{min-width:24px;height:22px;padding:0 5px;font-size:var(--fs-2);color:var(--text-2)}
+.stepper button:hover:not(:disabled){background:var(--raised);color:var(--text)}
+.stepper b{min-width:30px;font-size:var(--fs-2);font-weight:600;text-align:center;color:var(--text)}
+.bend-how{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-2);color:var(--text-2)}
+.bend-how .segmented.sub{flex-wrap:nowrap;gap:3px}
+.bend-how .segmented.sub button{flex:1;height:24px;padding:0 4px}
+.layer-load{display:grid;grid-template-columns:84px minmax(0,1fr) 44px;align-items:center;gap:6px;font-size:var(--fs-2);color:var(--text-2)}
+.layer-load .meter-track{height:4px}
+.layer-load b{font-weight:400;text-align:right;color:var(--text-2)}
+.rack-add{display:flex;gap:6px}
+.rack-add .add{border-style:dashed;color:var(--text)}
+.rack-add .add svg{color:var(--accent)}
+.rack-out{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:var(--s-3);border-top:1px solid var(--line)}
+.out-meter{height:5px}
+.picker{position:absolute;inset:var(--s-2);z-index:6;display:flex;flex-direction:column;gap:var(--s-3);padding:var(--s-3);border:1px solid var(--line-2);border-radius:var(--r-3);background:var(--elevated);box-shadow:var(--shadow-2);animation:pop-in var(--t-fast) var(--ease)}
+.num-box.search{flex:none;color:var(--text-3)}
+.num-box.search input{text-align:left}
+.pick-scroll{display:flex;flex:1;flex-direction:column;gap:var(--s-2);min-height:0;overflow-y:auto}
+.pick-list{display:flex;flex-direction:column;gap:1px}
+.pick{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-2);width:100%;min-height:28px;padding:0 8px;border-radius:var(--r-1);text-align:left}
+.pick b{overflow:hidden;font-size:var(--fs-3);font-weight:400;color:var(--text);white-space:nowrap;text-overflow:ellipsis}
+.pick small{flex:none;font-size:var(--fs-1);color:var(--text-3)}
+.pick:hover,.pick:focus-visible{background:rgba(var(--accent-rgb),.14);outline:none}
+.pick-head{padding:4px 8px 0;font-size:var(--fs-1);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.pick-head small{font-weight:400;letter-spacing:0;text-transform:none}
+.rack-toggle.lit{border-color:rgba(var(--accent-rgb),.5);background:rgba(var(--accent-rgb),.10);color:var(--accent)}
+.text-link svg{display:inline;vertical-align:-1px}
+
+/* ---- the chord panel: docked in the right column, or floating over the roll */
+.chord-dock{display:flex;flex-direction:column;min-height:0}
+.chord-dock.docked{flex:1;padding:var(--s-3) var(--s-2) 0}
+.chord-dock.docked .dock-head,.chord-dock.docked .dock-body>:not(.wheel){margin-left:var(--s-2);margin-right:var(--s-2)}
+.chord-dock.floating{position:absolute;top:8px;right:60px;z-index:9;width:340px;max-height:calc(100% - 16px);padding:var(--s-3) var(--s-3) 0;border:1px solid var(--line-2);border-radius:var(--r-3);background:var(--elevated);box-shadow:var(--shadow-2);animation:dock-in var(--t-med) var(--ease)}
+.chord-dock.floating.small{padding-bottom:var(--s-3)}
+.dock-head{flex:none;gap:var(--s-2);padding-bottom:var(--s-2)}
+.floating .dock-head{cursor:grab;touch-action:none}
+.floating .dock-head:active{cursor:grabbing}
+.dock-head h3{display:flex;align-items:baseline;gap:4px;min-width:0;white-space:nowrap}
+.dock-head h3 small{overflow:hidden;text-overflow:ellipsis}
+.dock-grip{flex:none;align-self:center;margin-left:-3px;color:var(--text-3)}
+.dock-head .segmented.sub{flex-wrap:nowrap;gap:2px;margin-right:4px}
+.dock-head .segmented.sub button{height:22px;padding:0 7px;font-size:var(--fs-1)}
+.dock-body{display:flex;flex-direction:column;gap:var(--s-2);min-height:0;padding-bottom:var(--s-3);overflow-y:auto}
+.view-list .dock-body{gap:var(--s-3)}
+.wheel-act{display:flex;gap:6px}
+.wheel-act .dropdown{flex:1;min-width:0;width:auto}
+.add-chord{flex:1;justify-content:center;min-width:0;border-color:rgba(var(--accent-rgb),.5);color:var(--text)}
+.add-chord svg{flex:none;color:var(--accent)}
+.explore-row{display:flex;align-items:center;gap:6px}
+.explore-row .segmented.sub{flex:1;flex-wrap:nowrap;gap:3px}
+.explore-row .segmented.sub button{flex:1;height:24px;padding:0 4px}
+.explore-row .dropdown{flex:none;width:92px}
+.suggestions.fits .suggestion,.view-wheel .suggestion{height:30px;cursor:grab;touch-action:none}
+@keyframes dock-in{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+
+/* The wheel. Roots and kinds (what sounds) are lit in the product's amber; the voicing ring and the dots of the notes a chord must
+   contain (what steers it) in the suite's aqua. A root that is a note of the chord on the wheel is tinted, so the chord can be read on the ring. */
+.wheel{display:block;flex:none;width:100%;min-width:240px;max-width:276px;height:auto;margin:0 auto;overflow:visible;font-family:var(--font);user-select:none}
+.wheel text{text-anchor:middle;pointer-events:none}
+.wheel [role=button],.wheel [role=checkbox]{cursor:pointer;outline:none}
+.wheel path,.wheel circle{transition:fill var(--t-fast),stroke var(--t-fast),r var(--t-fast)}
+.w-spin{transform-origin:160px 160px;transition:transform .5s var(--ease);animation:ring-in .32s var(--ease) both}
+.w-up{transition:transform .5s var(--ease)}
+.w-root,.w-kind,.w-seg{transition:opacity var(--t-med)}
+.w-root path{fill:var(--surface);stroke:var(--line-2);stroke-width:1}
+.w-root.key path{fill:var(--raised)}
+.w-root.tone path{fill:rgba(var(--accent-rgb),.17);stroke:rgba(var(--accent-rgb),.5)}
+.w-root:hover path{stroke:var(--line-3);fill:var(--raised-2)}
+.w-root.on path{fill:var(--accent);stroke:var(--accent)}
+.w-root:focus-visible path,.w-kind:focus-visible path,.w-seg:focus-visible path{stroke:var(--text);stroke-width:2}
+.w-note{font-size:15px;font-weight:600;fill:var(--text-3)}
+.w-root.key .w-note,.w-root.tone .w-note{fill:var(--text)}
+.w-sub{font-size:9.5px;fill:var(--text-3);font-variant-numeric:tabular-nums}
+.w-root.on .w-note,.w-root.on .w-sub{fill:var(--ink)}
+.w-root.off,.w-kind.off{opacity:.24}
+.finding .w-root:not(.off) .w-sub{fill:var(--accent-2)}
+.finding .w-root.on .w-sub{fill:var(--ink)}
+.w-dot-hit{fill:transparent}
+.w-dot-mark{fill:var(--well);stroke:var(--text-3);stroke-width:1.2}
+.w-dot:hover .w-dot-mark{stroke:var(--accent-2);fill:rgba(var(--accent-2-rgb),.25)}
+.w-dot.on .w-dot-mark{fill:var(--accent-2);stroke:var(--accent-2)}
+.w-dot:focus-visible .w-dot-mark{stroke:var(--text);stroke-width:1.5}
+.w-kinds{transform-origin:160px 160px;animation:w-turn .3s var(--ease) both}
+.w-kind path{fill:var(--well);stroke:var(--line-2);stroke-width:1}
+.w-kind text{font-size:13px;font-weight:500;fill:var(--text-2)}
+.w-kind.key path{fill:var(--surface)}
+.w-kind.key text{fill:var(--text)}
+.w-kind:hover path{fill:var(--raised);stroke:var(--line-3)}
+.w-kind.on path{fill:rgba(var(--accent-rgb),.22);stroke:var(--accent)}
+.w-kind.on text{font-weight:600;fill:var(--accent)}
+.w-kind.more text{fill:var(--text-2)}
+.w-shape{transform-origin:160px 160px;animation:ring-in .32s .05s var(--ease) both}
+.w-seg path{fill:var(--well);stroke:var(--line-2);stroke-width:1}
+.w-seg text{font-size:10.5px;fill:var(--text-3)}
+.w-seg:hover path{fill:var(--raised);stroke:var(--line-3)}
+.w-seg.on path{fill:rgba(var(--accent-2-rgb),.16);stroke:rgba(var(--accent-2-rgb),.75)}
+.w-seg.on text{fill:var(--text)}
+.w-seg.off{opacity:.3;cursor:default}
+.w-hub{transform-origin:160px 160px;cursor:grab!important;touch-action:none;animation:ring-in .32s .09s var(--ease) both}
+.w-hub circle{fill:var(--elevated);stroke:var(--line-3);stroke-width:1}
+.w-hub:hover circle{fill:var(--raised);stroke:rgba(var(--accent-rgb),.8)}
+.w-hub:active circle{fill:var(--raised-2)}
+.w-hub:focus-visible circle{stroke:var(--text);stroke-width:2}
+.w-name{font-family:var(--font-display);font-weight:600;letter-spacing:-.02em;fill:var(--text)}
+.w-tones{font-size:11px;letter-spacing:.04em;fill:var(--text-2)}
+.w-numeral{font-size:10.5px;fill:var(--text-3)}
+@keyframes ring-in{from{opacity:0;scale:.88}}
+@keyframes w-turn{from{opacity:0;rotate:22deg}}
+/* A chord in the hand, on its way into the roll. */
+.carry{position:fixed;z-index:60;display:flex;flex-direction:column;gap:2px;padding:6px 10px;border:1px solid var(--line-3);border-radius:var(--r-2);background:var(--elevated);box-shadow:var(--shadow-2);pointer-events:none}
+.carry b{font-family:var(--font-display);font-size:var(--fs-5);font-weight:600;color:var(--text)}
+.carry small{font-size:var(--fs-1);color:var(--text-2);white-space:nowrap}
+.carry.over{border-color:rgba(var(--accent-rgb),.8)}
+.carry.over b{color:var(--accent)}
+.carrying,.carrying *{cursor:grabbing!important}
+
+/* ---- narrower and lower windows: the toolbar sheds what has a shortcut or a second home.
+   The classes (.mw1260: the window is at most 1260 wide, .mh640: at most 640 high) are set by the page from the
+   window as the page sees it, so that a page drawn larger makes room the same way a smaller window does. */
+.mw1399 .bar-brand b{display:none}
+.mw1260 .midi-chip span{display:none}.mw1260 .midi-chip{padding:0 6px}.mw1260 .parts .bar-group.scale .dropdown[data-id=scale]{width:136px}.mw1260 .bar{gap:var(--s-3)}.mw1260.with-dock .work{grid-template-columns:minmax(0,1fr) 288px}
+.mw1099.with-dock .work{grid-template-columns:minmax(0,1fr) 264px}.mw1099 .chords-toggle span,.mw1099 .rack-toggle span{display:none}.mw1099 .chords-toggle,.mw1099 .rack-toggle{width:30px;padding:0;justify-content:center}.mw1099 .position{min-width:52px}.mw1099 .position small{display:none}
+.mw1060 .bar .icon-button[aria-label="Keys and gestures"]{display:none}.mw1060 .parts .dropdown{width:88px}.mw1060 .parts .bar-group.scale .dropdown[data-id=scale]{width:124px}.mw1060 .parts-label{display:none}.mw1060 .parts{padding-left:var(--s-3)}
+.mw940 .bar-group.history{display:none}.mw940 .bar{gap:var(--s-2)}.mw940.with-dock .work{grid-template-columns:minmax(0,1fr) 248px}.mw940 .rack{padding:var(--s-3)}.mw940 .popover.help{width:340px}.mw940 .num-box.tempo{width:74px}.mw940 .num-box.tempo em{display:none}
+.mw840 .midi-chip,.mw840 .bar-brand,.mw840 .parts .icon-button[aria-label="Snap bends to notes"]{display:none}.mw840 .bar{padding:var(--s-2) var(--s-3)}.mw840 .segmented.tools button{width:30px}.mw840 .hint-line{display:none}.mw840 .chord-dock.floating{right:8px;width:320px}.mw840 .parts .bar-group.scale .dropdown[data-id=key]{width:54px}
+.mh760 .view-wheel .suggestions>.suggestion:nth-child(n+4),.mh760 .view-wheel .sugg-row:nth-child(n+4){display:none}
+.mh640 .suggestions>.suggestion:nth-child(n+4),.mh640 .sugg-row:nth-child(n+4){display:none}.mh640 .suggestion{height:30px}.mh640 .dock-body{gap:var(--s-2)}.mh640 .layer{padding:7px 0}
+.mh560 .suggestions>.suggestion:nth-child(n+3),.mh560 .sugg-row:nth-child(n+3){display:none}.mh560 .chord-foot{gap:5px;padding-top:var(--s-2)}.mh560 .side-main,.mh560 .side-more{height:24px}.mh560 .popover{gap:var(--s-2);padding:var(--s-3)}.mh560 .parts{height:30px}
+.mh520 .suggestions>.suggestion:nth-child(n+2),.mh520 .sugg-row:nth-child(n+2){display:none}.mh520 .view-list .foot-row.links{display:none}.mh520 .dock-body,.mh520 .view-list .dock-body{gap:6px}
+
+/* ---- 3.1.0: pause and the start marker, parts as blocks in time, hearing a chord first, the small editors */
+.play.held{border-style:dashed;color:var(--accent)}
+.transport .stop{margin-left:-4px}
+.ruler .loop-end{cursor:ew-resize}
+.ruler .start-mark{fill:var(--accent-2)}
+.start-line{stroke:rgba(var(--accent-2-rgb),.5);stroke-width:1;stroke-dasharray:2 5}
+.arr-toggle{flex:none;margin:0 -4px 0 -6px}
+.arrange{position:sticky;top:24px;z-index:3;border-bottom:1px solid var(--line-2);background:var(--bg)}
+.ablock{position:absolute;display:flex;min-width:0;transition:opacity var(--t-fast)}
+.ablock-main{display:flex;flex:1;align-items:center;gap:4px;min-width:0;padding:0 5px;overflow:hidden;border:1px solid rgba(var(--part-rgb),.5);border-radius:var(--r-1);background-color:rgba(var(--part-rgb),.16);font-size:10px;line-height:1;color:var(--text-2);text-align:left;white-space:nowrap;cursor:grab;touch-action:none}
+.ablock-main span{overflow:hidden;text-overflow:ellipsis}
+.ablock-main svg{flex:none;opacity:.8}
+.ablock-main:hover{border-color:rgba(var(--part-rgb),.95);color:var(--text)}
+.ablock-tick{position:absolute;top:1px;bottom:1px;width:1px;background:rgba(var(--part-rgb),.75);pointer-events:none}
+.ablock.active .ablock-main{border-color:rgb(var(--part-rgb));background-color:rgba(var(--part-rgb),.32);font-weight:600;color:var(--text)}
+.ruler .sig-mark{fill:var(--accent-2);font-weight:600;cursor:context-menu}
+.ablock.linked .ablock-main{border-style:dashed;background-color:rgba(var(--part-rgb),.08)}
+.ablock.silent{opacity:.45}
+.ablock.moving{opacity:.75}
+.ablock-edge{position:absolute;top:0;right:-3px;bottom:0;width:7px;cursor:ew-resize;touch-action:none}
+.arrange.cutting .ablock-main{cursor:crosshair}
+.parts .dropdown[data-id=sig]{width:64px}
+.sugg-row{display:grid;grid-template-columns:26px minmax(0,1fr);gap:4px}
+.hear{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--well);color:var(--text-3);transition:border-color var(--t-fast),color var(--t-fast)}
+.hear:hover{border-color:var(--accent-2);color:var(--accent-2)}
+.hear:active{background:var(--raised)}
+.text-link.on{text-decoration-color:var(--accent)}
+.step-row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+.interval-row{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
+.step{height:24px;min-width:0;padding:0;border:1px solid var(--line-2);border-radius:var(--r-1);background:var(--well);font-size:var(--fs-1);color:var(--text-3);transition:border-color var(--t-fast),background var(--t-fast)}
+.step:hover:not(:disabled){border-color:var(--line-3);color:var(--text)}
+.step.on{border-color:rgba(var(--accent-2-rgb),.65);background:rgba(var(--accent-2-rgb),.16);color:var(--text)}
+.step.root,.step.root:disabled{border-color:rgba(var(--accent-rgb),.65);background:rgba(var(--accent-rgb),.16);color:var(--text);opacity:1;cursor:default}
+.chord-maker .num-box{gap:2px}
+.chord-maker .num-box em{font-style:normal;font-weight:600;color:var(--text)}
+.chord-maker span.saved-item{cursor:default}
+.popover.wave-editor{right:auto;left:74px;width:290px}
+.popover.scale-panel{width:340px}
+.wave-draw{display:block;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--well);cursor:crosshair;touch-action:none}
+.wave-mid{stroke:var(--hair-3)}
+.wave-bar{fill:rgba(var(--accent-2-rgb),.28)}
+.wave-hit{fill:transparent;outline:none}
+.wave-hit:focus-visible{stroke:var(--accent-2);stroke-width:1}
+.wave-line{fill:none;stroke:var(--accent-2);stroke-width:1.5;stroke-linejoin:round;pointer-events:none}
+.wave-ready{display:flex;flex-wrap:wrap;gap:4px}
+.wave-ready .text-button{flex:1;justify-content:center;padding:0 6px}
+.lfo-wave path{fill:none;stroke:var(--accent-2);stroke-width:1.2}
+.lfo-wave.on rect{stroke:var(--accent-2)}
+.settings{display:flex;flex-direction:column;gap:var(--s-3)}
+.keys-head{display:flex;align-items:baseline;justify-content:space-between}
+.keys-head h4{font-size:var(--fs-2);font-weight:600;color:var(--text)}
+.key-group{display:flex;flex-direction:column;gap:4px}
+.key-group-name{font-size:var(--fs-1);letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
+.key-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.key-set{display:flex;align-items:center;justify-content:space-between;gap:6px;height:26px;padding:0 8px 0 9px;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--well);font-size:var(--fs-2);color:var(--text-2);transition:border-color var(--t-fast)}
+.key-set span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.key-set kbd{flex:none;min-width:16px;font:inherit;font-weight:600;text-align:center;color:var(--text)}
+.key-set:hover{border-color:var(--line-3);color:var(--text)}
+.key-set.changed kbd{color:var(--accent-2)}
+.key-set.waiting{border-color:var(--accent-2);color:var(--text)}
+.mpe-heard{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:var(--fs-2);color:var(--text-2)}
+.mpe-heard.yes span{color:var(--ok)}
+.mpe-heard.no span,.mpe-heard.first span,.mpe-heard.range span{color:var(--warn)}
+.layer-mem{display:flex;align-items:baseline;justify-content:space-between;font-size:var(--fs-2);color:var(--text-2)}
+.layer-mem b{font-weight:400}
+.layer-more .pair-row .dropdown{flex:1;min-width:0}
+.mh560 .ablock-main{font-size:9px}
+
+/* ---- 3.2.0: the chord panel as a palette, the rack's cards, listening, legato, the stretch that repeats */
+.midi-open svg{color:var(--accent)}
+.midi-open.warn{border-color:rgba(var(--warn-rgb),.6)}
+.loop-band{fill:var(--accent-2)}
+.loop-shade{fill:rgba(var(--accent-2-rgb),.06)}
+.heard line{stroke:var(--accent-2);stroke-width:1}
+.heard text{font-family:var(--font-display);font-size:15px;font-weight:600;fill:var(--text);paint-order:stroke;stroke:var(--roll);stroke-width:4px}
+.tool-listen svg.grid{cursor:crosshair}
+.tie{fill:none;stroke:var(--accent-2);stroke-width:1.5;stroke-linecap:round}
+.extend{fill:none;stroke:var(--accent-2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;stroke-opacity:.9}
+.extend-hit{fill:transparent;cursor:e-resize}
+.extend-hit:hover+.extend{stroke:#fff;stroke-width:2.5}
+.lfo-strip .strip{fill:rgba(var(--accent-2-rgb),.08);stroke:rgba(var(--accent-2-rgb),.45);stroke-width:1;cursor:crosshair}
+.strip-mid{stroke:rgba(var(--accent-2-rgb),.22);stroke-width:1;stroke-dasharray:2 3;pointer-events:none}
+.lfo-mirror{fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:4 3;stroke-opacity:.6;pointer-events:none}
+.strip-line{fill:none;stroke:var(--accent-2);stroke-width:1.5;pointer-events:none}
+.strip-tick{stroke:rgba(var(--accent-2-rgb),.7);stroke-width:1;pointer-events:none}
+.strip-point{fill:var(--accent-2);stroke:var(--roll);stroke-width:1.5;cursor:grab}
+.strip-point:hover{fill:#fff}
+.cblock.target .cblock-main{border-color:var(--accent-2);background:rgba(var(--accent-2-rgb),.2)}
+.cblock-main{cursor:pointer}
+/* the chord panel */
+.wheel-hint{margin:-2px 0 0;font-size:var(--fs-1);text-align:center;color:var(--text-3)}
+.wheel-act{align-items:center}
+.voicing{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto auto;align-items:center;gap:6px;animation:pop-in var(--t-fast) var(--ease)}
+.voicing .dropdown{width:auto;min-width:0}
+.voicing .text-button{height:24px;padding:0 9px}
+.chord-box{display:flex;flex:none;flex-direction:column;gap:6px;min-height:0}
+.box-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);min-height:24px}
+.box-head h4{min-width:0;overflow:hidden;font-size:var(--fs-2);font-weight:600;color:var(--text);white-space:nowrap;text-overflow:ellipsis}
+.box-head .segmented.sub{flex:none;flex-wrap:nowrap;gap:2px}
+.box-head .segmented.sub button{height:22px;padding:0 7px;font-size:var(--fs-1)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:150px;padding:6px;overflow-y:auto;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--well);scrollbar-width:thin;scrollbar-color:var(--raised-2) transparent}
+.chord-box.fits .tiles,.chord-box.fits+.chord-box .tiles{max-height:104px}
+.tile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 4px;min-height:38px;padding:4px 8px;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--surface);text-align:left;cursor:grab;touch-action:none;transition:border-color var(--t-fast),background var(--t-fast)}
+.tile b{overflow:hidden;font-size:var(--fs-4);font-weight:600;color:var(--text);white-space:nowrap;text-overflow:ellipsis}
+.tile small{font-size:var(--fs-1);color:var(--text-3)}
+.tile em{grid-column:1/-1;overflow:hidden;font-size:var(--fs-1);font-style:normal;color:var(--text-3);white-space:nowrap;text-overflow:ellipsis}
+.tile:hover{border-color:var(--line-3);background:var(--raised)}
+.tile:active{background:var(--raised-2)}
+.tile.outside b{color:var(--text-2)}
+.tile.best{border-color:rgba(var(--accent-rgb),.55)}
+.tile.lit{border-color:var(--accent);background:rgba(var(--accent-rgb),.14)}
+.tile.lit b{color:var(--accent)}
+.phrase{display:flex;align-items:center;gap:6px;min-width:0}
+.phrase-grip{display:inline-flex;flex:none;align-items:center;gap:3px;height:26px;padding:0 8px 0 4px;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--surface);font-size:var(--fs-1);color:var(--text-2);cursor:grab;touch-action:none}
+.phrase-grip:hover{border-color:var(--line-3);color:var(--text)}
+.phrase-chords{display:flex;flex:1;gap:3px;min-width:0;overflow:hidden}
+.phrase-chord{flex:1;min-width:0;height:26px;overflow:hidden;border-radius:var(--r-1);background:var(--well);font-size:var(--fs-2);font-weight:600;color:var(--text);white-space:nowrap;text-overflow:ellipsis}
+.phrase-chord:hover{background:var(--raised)}
+/* the rack: a layer's settings as one card, the instruments as cards two to a row */
+.set-grid{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:8px var(--s-3);font-size:var(--fs-2);color:var(--text-2)}
+.set-label{color:var(--text-2);white-space:nowrap}
+.set-grid .dropdown,.set-grid .segmented.sub{width:100%;min-width:0}
+.set-grid .segmented.sub{flex-wrap:nowrap;gap:2px}
+.set-grid .segmented.sub button{flex:1;height:24px;padding:0 2px}
+.set-grid .stepper{justify-self:start}
+.set-note,.set-more{grid-column:1/-1;margin:0}
+.set-note{font-size:var(--fs-1);line-height:1.45;color:var(--text-3)}
+.set-note.ok{color:var(--ok)}
+.set-note.warn{color:var(--warn)}
+.set-more{justify-self:start}
+.range-field.plain{display:grid;grid-template-columns:minmax(0,1fr) 62px;align-items:center;gap:8px}
+.range-field.plain b{font-size:var(--fs-2);font-weight:600;text-align:right;color:var(--text)}
+.pair{display:flex;align-items:center;gap:6px}
+.pair .num-box{flex:1;min-width:0}
+.pair i{font-style:normal;color:var(--text-3)}
+.layer-use{display:flex;justify-content:space-between;gap:var(--s-3);padding-top:var(--s-2);border-top:1px solid var(--line);font-size:var(--fs-1);color:var(--text-3)}
+.layer-use b{font-weight:600;color:var(--text-2)}
+.layer-actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.layer-actions .text-button{justify-content:center;padding:0 6px}
+.pick-grid{display:grid;flex:1;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:6px;min-height:0;padding-right:2px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--raised-2) transparent}
+.pick-card{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:8px;width:100%;min-height:50px;padding:8px;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--surface);text-align:left;transition:border-color var(--t-fast),background var(--t-fast),transform var(--t-fast)}
+.pick-card:hover,.pick-card:focus-visible{border-color:rgba(var(--part-rgb),.8);background:var(--raised);outline:none}
+.pick-card:active{transform:scale(.98)}
+.pick-mark{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:var(--r-2);background:rgba(var(--part-rgb),.16);font-family:var(--font-display);font-size:var(--fs-5);font-style:normal;font-weight:600;color:rgb(var(--part-rgb))}
+.pick-words{display:flex;flex-direction:column;gap:1px;min-width:0}
+.pick-words b{display:-webkit-box;overflow:hidden;font-size:var(--fs-2);font-weight:600;line-height:1.25;color:var(--text);-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.pick-words small{overflow:hidden;font-size:var(--fs-1);color:var(--text-3);white-space:nowrap;text-overflow:ellipsis}
+.popover.help>.segmented.sub{flex-wrap:wrap;gap:3px}
+.popover.help>.segmented.sub button{flex:1 0 auto;padding:0 7px}
+/* ---- 3.2.1: notes as tubes, and their motion ----
+   A note is a rounded tube in its part's colour (as MIDISketch draws its notes): a shade under it
+   gives it weight, a thin light line along its top gives it a round body, and how hard it is
+   played is how solid it is. A selected note gets a light rim. The centre of the tube is the exact
+   pitch; there is no second line through it. */
+.note-shade{fill:none;stroke:rgba(0,0,0,.55);stroke-linecap:round;stroke-linejoin:round;transform:translateY(2px)}
+.ribbon{stroke-linecap:round;transition:stroke var(--t-fast),filter var(--t-fast)}
+.note-edge{fill:none;stroke:rgba(8,9,11,.85);stroke-linecap:round;stroke-linejoin:round}
+.sheen{fill:none;stroke:rgba(255,255,255,.2);stroke-linecap:round;stroke-linejoin:round}
+.note-ring{fill:none;stroke:rgba(244,245,247,.92);stroke-linecap:round;stroke-linejoin:round}
+.note.selected .ribbon{stroke:color-mix(in srgb,rgb(var(--note-rgb)) 82%,#fff);stroke-opacity:1!important}
+.note.selected .note-shade{stroke:rgba(0,0,0,.7);transform:translateY(3px)}
+.note-name{fill:rgba(237,238,240,.9);paint-order:stroke;stroke:rgba(10,11,13,.65);stroke-width:2.5px;stroke-linejoin:round}
+@media (hover:hover) and (pointer:fine){.note:hover .ribbon{filter:brightness(1.14)}}
+.ghost{stroke-linecap:round}
+/* Added: the note grows out of where it starts, and a ring opens once at its attack. */
+.note.born{transform-box:fill-box;transform-origin:left center;animation:note-in .2s var(--ease) both}
+.note-spark{fill:none;stroke:rgb(var(--note-rgb));stroke-width:1.5;transform-box:fill-box;transform-origin:center;animation:note-ring .3s var(--ease) both}
+@keyframes note-in{from{opacity:0;transform:scale(.8,.45)}}
+@keyframes note-ring{from{opacity:.75;transform:scale(.7)}to{opacity:0;transform:scale(1.9)}}
+/* Deleted: the tube folds to a line and fades; a few sparks of its colour fly off it. */
+.note-gone{pointer-events:none}
+.gone-body{fill:none;stroke:rgb(var(--note-rgb));stroke-linecap:round;stroke-linejoin:round;transform-box:fill-box;transform-origin:center;animation:note-out .18s var(--ease) forwards}
+.gone-spark{fill:rgb(var(--note-rgb));transform-box:fill-box;transform-origin:center;animation:spark-out .3s var(--ease) both}
+@keyframes note-out{to{opacity:0;transform:scale(.94,.12)}}
+@keyframes spark-out{from{opacity:.95}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
+@media (prefers-reduced-motion:reduce){.note-gone,.note-spark{display:none}}
+
+/* ---- 3.2.1: the rack as boxes of one size ---- */
+.layers{gap:8px}
+.layer{gap:10px;padding:10px 10px 12px;border:1px solid var(--line-2);border-radius:var(--r-3);background:var(--surface);transition:border-color var(--t-fast),background var(--t-fast)}
+.layer+.layer{border-top:1px solid var(--line-2)}
+@media (hover:hover) and (pointer:fine){.layer:hover{border-color:var(--line-3)}}
+.layer.open{border-color:var(--line-3);background:var(--raised)}
+.layer.broken{border-color:rgba(var(--bad-rgb),.4)}
+.layer-top{gap:5px}
+.layer-name{gap:10px}
+.layer-icon{position:relative;width:34px;height:34px;border:1px solid rgba(var(--part-rgb,150,155,165),.28);border-radius:var(--r-2);background:rgba(var(--part-rgb,150,155,165),.13);color:rgb(var(--part-rgb,200,204,210))}
+.layer-mono{font-family:var(--font-display);font-size:var(--fs-3);font-weight:600;letter-spacing:.02em}
+.layer-dot{position:absolute;right:-3px;bottom:-3px;width:9px;height:9px;border:2px solid var(--surface);border-radius:50%;background:var(--accent)}
+.layer.open .layer-dot{border-color:var(--raised)}
+.layer-words b{font-size:var(--fs-4);font-weight:600}
+.layer-card{padding:12px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none}
+/* ---- choosing an instrument: makers as groups, one box to a row ---- */
+.pick-groups{display:flex;flex:1;flex-direction:column;gap:8px;min-height:0;padding-right:2px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--raised-2) transparent}
+.pick-group{flex:none;border:1px solid var(--line-2);border-radius:var(--r-3);background:var(--surface);transition:border-color var(--t-fast),background var(--t-fast)}
+.pick-group.open{border-color:rgba(var(--part-rgb),.42);background:var(--well)}
+.pick-maker{display:grid;grid-template-columns:38px minmax(0,1fr) 16px;align-items:center;gap:12px;width:100%;height:58px;padding:0 12px 0 10px;border-radius:var(--r-3);text-align:left}
+@media (hover:hover) and (pointer:fine){.pick-maker:hover{background:var(--raised)}.pick-maker:hover .pick-chevron{color:var(--text)}}
+.pick-maker:focus-visible,.pick-card:focus-visible{outline:2px solid rgba(var(--part-rgb),.8);outline-offset:-2px}
+.pick-chevron{color:var(--text-3);transition:rotate var(--t-med) var(--ease),color var(--t-fast)}
+.pick-group.open .pick-chevron{rotate:180deg}
+.pick-mark{display:inline-flex;flex:none;align-items:center;justify-content:center;width:38px;height:38px;border:1px solid rgba(var(--part-rgb),.3);border-radius:var(--r-2);background:rgba(var(--part-rgb),.15);font-family:var(--font-display);font-size:var(--fs-4);font-style:normal;font-weight:600;letter-spacing:.02em;color:rgb(var(--part-rgb))}
+.pick-mark.small{width:42px;height:42px;background:linear-gradient(160deg,rgba(var(--part-rgb),.22),rgba(var(--part-rgb),.08))}
+.pick-words{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pick-words b{display:block;overflow:hidden;font-size:var(--fs-4);font-weight:600;line-height:1.2;color:var(--text);white-space:nowrap;text-overflow:ellipsis;-webkit-line-clamp:unset}
+.pick-words small{overflow:hidden;font-size:var(--fs-2);color:var(--text-3);white-space:nowrap;text-overflow:ellipsis}
+.pick-list{display:flex;flex-direction:column;gap:6px;padding:2px 8px 8px}
+.pick-list li{animation:pick-in .18s var(--ease) both;animation-delay:calc(var(--i) * 30ms)}
+@keyframes pick-in{from{opacity:0;transform:translateY(-4px)}}
+.pick-card{display:grid;grid-template-columns:42px minmax(0,1fr) 16px;align-items:center;gap:12px;width:100%;height:80px;min-height:0;padding:0 12px 0 10px;border:1px solid var(--line-2);border-radius:var(--r-2);background:var(--surface);text-align:left;transition:border-color var(--t-fast),background var(--t-fast),transform var(--t-fast)}
+@media (hover:hover) and (pointer:fine){.pick-card:hover{border-color:rgba(var(--part-rgb),.7);background:var(--raised)}.pick-card:hover .pick-add{opacity:1;color:rgb(var(--part-rgb))}}
+.pick-card:active{transform:scale(.985)}
+.pick-card.here{border-color:rgba(var(--accent-2-rgb),.35)}
+.pick-body{display:flex;flex-direction:column;gap:5px;min-width:0}
+.pick-title{display:flex;align-items:center;gap:6px;min-width:0}
+.pick-title b{overflow:hidden;font-size:var(--fs-4);font-weight:600;line-height:1.2;color:var(--text);white-space:nowrap;text-overflow:ellipsis}
+.pick-here{flex:none;padding:2px 6px;border-radius:999px;background:rgba(var(--accent-2-rgb),.14);font-size:10px;font-style:normal;font-weight:600;line-height:1.2;color:var(--accent-2)}
+.pick-tags{display:flex;gap:4px;min-width:0;overflow:hidden}
+.pick-tag{flex:none;padding:2px 6px;border:1px solid var(--line-2);border-radius:var(--r-1);background:var(--well);font-size:10px;font-weight:500;line-height:1.2;color:var(--text-2)}
+.pick-meta{overflow:hidden;font-size:var(--fs-1);line-height:1.2;color:var(--text-3);white-space:nowrap;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.pick-add{color:var(--text-3);opacity:.55;transition:opacity var(--t-fast),color var(--t-fast)}
+/* A group is its maker's box; opened, its instruments stand under it, indented, not inside a second box. */
+.pick-group,.pick-group.open{border:0;background:none}
+.pick-maker{border:1px solid var(--line-2);background:var(--surface);transition:border-color var(--t-fast),background var(--t-fast)}
+.pick-group.open .pick-maker{border-color:rgba(var(--part-rgb),.5);background:rgba(var(--part-rgb),.07)}
+.pick-list{padding:6px 0 4px 12px}

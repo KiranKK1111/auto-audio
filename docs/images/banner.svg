@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="300" viewBox="0 0 1280 300" role="img" aria-label="Auto Audio: mix, master and compose. Three VST3 plugins for Windows.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#15171A"/>
+      <stop offset="1" stop-color="#0B0C0E"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#63CFE0"/>
+      <stop offset=".5" stop-color="#A99CF7"/>
+      <stop offset="1" stop-color="#F2B45E"/>
+    </linearGradient>
+    <filter id="shade" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000" flood-opacity=".45"/>
+    </filter>
+  </defs>
+  <rect width="1280" height="300" rx="24" fill="url(#bg)"/>
+  <rect x=".5" y=".5" width="1279" height="299" rx="23.5" fill="none" stroke="#2D3238"/>
+  <!-- a wide gliding note, as Auto Compose draws one, running under everything -->
+  <path d="M 900 236 C 960 236 975 188 1020 188 S 1070 214 1100 214 S 1150 92 1190 92 L 1216 92" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="14" stroke-linecap="round" transform="translate(0 3)"/>
+  <path d="M 900 236 C 960 236 975 188 1020 188 S 1070 214 1100 214 S 1150 92 1190 92 L 1216 92" fill="none" stroke="url(#wave)" stroke-width="12" stroke-linecap="round"/>
+  <path d="M 900 236 C 960 236 975 188 1020 188 S 1070 214 1100 214 S 1150 92 1190 92 L 1216 92" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2.5" stroke-linecap="round" transform="translate(0 -3)"/>
+  <!-- the suite's mark: five levels on a graphite tile -->
+  <g filter="url(#shade)">
+    <rect x="72" y="74" width="152" height="152" rx="36" fill="#1B1E22" stroke="#2D3238"/>
+    <rect x="104" y="130" width="12" height="40" rx="6" fill="#63CFE0"/>
+    <rect x="124" y="110" width="12" height="80" rx="6" fill="#EDEEF0"/>
+    <rect x="144" y="95" width="12" height="110" rx="6" fill="#A99CF7"/>
+    <rect x="164" y="115" width="12" height="70" rx="6" fill="#EDEEF0"/>
+    <rect x="184" y="135" width="12" height="30" rx="6" fill="#F2B45E"/>
+  </g>
+  <text x="264" y="140" fill="#EDEEF0" font-family="Segoe UI Variable Display, Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="64" font-weight="600" letter-spacing="-1">Auto Audio</text>
+  <text x="266" y="186" fill="#A9AFB8" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="24">Three VST3 plugins that mix, master and compose.</text>
+  <g font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="17" font-weight="600">
+    <rect x="266" y="212" width="132" height="34" rx="17" fill="#63CFE0" fill-opacity=".12" stroke="#63CFE0" stroke-opacity=".5"/>
+    <text x="332" y="235" text-anchor="middle" fill="#63CFE0">Auto Mixer</text>
+    <rect x="410" y="212" width="140" height="34" rx="17" fill="#A99CF7" fill-opacity=".12" stroke="#A99CF7" stroke-opacity=".5"/>
+    <text x="480" y="235" text-anchor="middle" fill="#A99CF7">Auto Master</text>
+    <rect x="562" y="212" width="152" height="34" rx="17" fill="#F2B45E" fill-opacity=".12" stroke="#F2B45E" stroke-opacity=".5"/>
+    <text x="638" y="235" text-anchor="middle" fill="#F2B45E">Auto Compose</text>
+  </g>
+</svg>

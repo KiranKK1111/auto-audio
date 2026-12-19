@@ -1,0 +1,66 @@
+/* Auto Audio design system: tokens, reset and the browser's own surfaces.
+   Shared by every page of the suite (Auto Mixer, Auto Master, Auto Compose). The installer carries
+   the same values in installer/Installer.cs (class Theme); change them together.
+
+   The world: quiet graphite, one lit line. Neutral charcoal surfaces, black wells for anything that
+   is drawn from the audio, white hairlines. One accent per product; green = automatic or done,
+   amber = held by hand, red = bypassed or failed. */
+:root{
+ /* surfaces, darkest to lightest */
+ --well:#090A0C;--bg:#0D0E10;--surface:#15171A;--elevated:#1B1E22;--raised:#24282D;--raised-2:#2D3238;
+ /* hairlines */
+ --line:rgba(255,255,255,.07);--line-2:rgba(255,255,255,.12);--line-3:rgba(255,255,255,.20);
+ /* text */
+ --text:#EDEEF0;--text-2:#A8ACB3;--text-3:#868C95;--ink:#0D0E10;
+ /* product accents: a page sets --accent / --accent-2 from these by its class (below) */
+ --mixer:#63CFE0;--mixer-rgb:99,207,224;--master:#A99CF7;--master-rgb:169,156,247;--compose:#F2B45E;--compose-rgb:242,180,94;
+ --accent:var(--mixer);--accent-rgb:var(--mixer-rgb);--accent-2:var(--master);--accent-2-rgb:var(--master-rgb);
+ /* states */
+ --ok:#62D0A0;--ok-rgb:98,208,160;--warn:#E9B866;--warn-rgb:233,184,102;--bad:#EC6E6A;--bad-rgb:236,110,106;
+ --manual:var(--warn);--manual-rgb:var(--warn-rgb);
+ /* meter ramp */
+ --meter-lo:#58C795;--meter-mid:#E6C468;--meter-hi:#EC6E6A;
+ /* shape */
+ --r-1:4px;--r-2:6px;--r-3:10px;--r-4:14px;--r-pill:999px;
+ --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;--s-6:32px;
+ /* type: the platform's variable face, the same one the installer uses */
+ --font:"Segoe UI Variable Text","Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
+ --font-display:"Segoe UI Variable Display","Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
+ --fs-1:10px;--fs-2:11px;--fs-3:12px;--fs-4:13px;--fs-5:15px;--fs-6:18px;--fs-7:22px;
+ /* depth */
+ --shadow-1:inset 0 1px 0 rgba(255,255,255,.04),0 1px 2px rgba(0,0,0,.4);
+ --shadow-2:0 18px 44px rgba(0,0,0,.55),0 3px 8px rgba(0,0,0,.4);
+ /* motion: short, eased out, only in answer to the hand */
+ --t-fast:.12s;--t-med:.2s;--ease:cubic-bezier(.2,.8,.2,1);
+ --control-h:30px;
+ font-family:var(--font);font-size:var(--fs-3);line-height:1.3;color:var(--text);background:var(--bg);
+ font-synthesis:none;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;color-scheme:dark;
+}
+.app.mixer{--accent:var(--mixer);--accent-rgb:var(--mixer-rgb);--accent-2:var(--master);--accent-2-rgb:var(--master-rgb)}
+.app.master{--accent:var(--master);--accent-rgb:var(--master-rgb);--accent-2:var(--mixer);--accent-2-rgb:var(--mixer-rgb)}
+.app.compose{--accent:var(--compose);--accent-rgb:var(--compose-rgb);--accent-2:var(--mixer);--accent-2-rgb:var(--mixer-rgb);--warn:#F08D62;--warn-rgb:240,141,98}
+/* ---- reset (what the pages rely on; there is no CSS framework underneath) */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;border:0 solid;scrollbar-width:thin;scrollbar-color:var(--raised-2) transparent}
+html,body,#root{height:100%;overflow:hidden;background:var(--bg)}
+h1,h2,h3,h4{font-size:inherit;font-weight:inherit}
+ol,ul,menu{list-style:none}
+svg,img,canvas{display:block}
+b,strong{font-weight:600}
+small{font-size:inherit}
+em,i{font-style:normal}
+button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit;background:transparent;border-radius:0}
+button{line-height:1;cursor:pointer;transition:background var(--t-fast),color var(--t-fast),border-color var(--t-fast),box-shadow var(--t-fast),opacity var(--t-fast)}
+button:disabled{opacity:.38;cursor:default}
+[hidden]{display:none!important}
+/* ---- the browser's own surfaces */
+::selection{background:rgba(var(--accent-rgb),.32);color:var(--text)}
+input{caret-color:var(--accent)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--raised-2);border-radius:var(--r-pill);border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:#3d434b;background-clip:padding-box}
+button:focus-visible,[role=slider]:focus-visible,[role=tab]:focus-visible,[role=option]:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.muted{color:var(--text-3)}
+.app{height:100%;position:relative;color:var(--text);background:var(--bg)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
